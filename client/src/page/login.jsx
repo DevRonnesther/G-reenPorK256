@@ -1,453 +1,356 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
+  Mail,
+  Lock,
+  User,
   Eye,
   EyeOff,
   ArrowRight,
-  Loader2,
-  ShieldCheck,
-  UserCheck,
+  ArrowLeft,
   Flame,
+  Sparkles,
 } from "lucide-react";
 
-import Logo from "../assets/Greenore01.png";
-import BG_IMAGE from "../assets/bgimage.png";
+const BRAND = "Greenpork";
+const TAGLINE = "Crave the difference";
+const CITY = "Gulu City";
 
-const BRAND = "greenpork";
-const BRAND_NAME = "Greenpork";
-const SLOGAN = "Eat Fresh. Live Happy.";
-
-const DEMO_USERS = {
-  admin: {
-    email: "admin@greenpork.com",
-    password: "password123",
-  },
-  customer: {
-    email: "customer@greenpork.com",
-    password: "password123",
-  },
-};
-
-const PALETTE = {
+const C = {
   red: "#E11D1D",
   lime: "#D9FF00",
   ink: "#111111",
-  charcoal: "#2A2A2A",
-  muted: "#4A4A4A",
+  surface: "#F5F5F5",
   white: "#FFFFFF",
 };
 
 const EASE = [0.16, 1, 0.3, 1];
-const SPRING = { type: "spring", stiffness: 240, damping: 28 };
 
-const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 14, filter: "blur(4px)" },
-  animate: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.55, ease: EASE, delay },
-  },
-  exit: {
-    opacity: 0,
-    y: -8,
-    filter: "blur(4px)",
-    transition: { duration: 0.2 },
-  },
-});
+const pillBtn =
+  "inline-flex items-center justify-center gap-2 rounded-full border-0 text-xs font-black uppercase tracking-wide transition-transform duration-200 focus-visible:outline-none";
 
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]";
+const inputCls =
+  "h-12 w-full rounded-2xl border-0 bg-[#FFFFFF] px-4 py-3 font-body text-sm font-semibold text-[#111111] placeholder-[#111111]/55 outline-none transition-colors focus:bg-[#D9FF00]/35 focus-visible:outline-none";
 
-export default function LoginForm() {
+export default function Login() {
   const navigate = useNavigate();
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [activeRole, setActiveRole] = useState("admin");
+  const [mode, setMode] = useState("login"); // "login" | "signup"
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const [formData, setFormData] = useState({
-    email: DEMO_USERS.admin.email,
-    password: DEMO_USERS.admin.password,
-  });
-
-  const [errors, setErrors] = useState({});
-  const [authError, setAuthError] = useState("");
-
-  function handleChange(e) {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-    if (authError) setAuthError("");
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setErrorMsg("");
   }
 
-  function fillCredentials(type) {
-    const user = DEMO_USERS[type];
-    setActiveRole(type);
-    setFormData({
-      email: user.email,
-      password: user.password,
-    });
-    setErrors({});
-    setAuthError("");
+  function fillSampleAccount() {
+    setMode("login");
+    setEmail("customer@greenpork.ug");
+    setPassword("Crave2026!");
+    setErrorMsg("");
   }
 
-  function validate() {
-    const newErrors = {};
-    if (!formData.email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = "Enter a valid email address";
-    }
-
-    if (!formData.password) {
-      newErrors.password = "Password is required";
-    } else if (formData.password.length < 6) {
-      newErrors.password = "Minimum 6 characters required";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  }
-
-  async function handleSubmit(e) {
+  function handleSubmit(e) {
     e.preventDefault();
-    if (!validate()) return;
+    setErrorMsg("");
 
-    try {
-      setLoading(true);
-      setAuthError("");
-      await new Promise((resolve) => setTimeout(resolve, 550));
-
-      const matchedUser = Object.values(DEMO_USERS).find(
-        (u) =>
-          u.email.toLowerCase() === formData.email.trim().toLowerCase() &&
-          u.password === formData.password
-      );
-
-      if (!matchedUser) {
-        setAuthError("Invalid credentials. Use the quick demo toggles above.");
-        return;
-      }
-
-      localStorage.setItem("isAuthenticated", "true");
-      localStorage.setItem("userEmail", formData.email);
-      localStorage.setItem(
-        "userRole",
-        formData.email.includes("admin") ? "admin" : "customer"
-      );
-
-      navigate("/home");
-    } catch (err) {
-      console.error(err);
-      setAuthError("Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
+    if (mode === "signup" && name.trim().length < 2) {
+      setErrorMsg("Enter your name so we know who to greet.");
+      return;
     }
+    if (!email.trim() || !email.includes("@")) {
+      setErrorMsg("Enter a valid email address.");
+      return;
+    }
+    if (password.trim().length < 6) {
+      setErrorMsg("Password must be at least 6 characters.");
+      return;
+    }
+
+    setSubmitting(true);
+    setTimeout(() => {
+      setSubmitting(false);
+      navigate("/Products");
+    }, 350);
   }
 
   return (
-    <div className="font-display flex h-[100dvh] w-full select-none overflow-hidden border-0 bg-[#111111] text-white selection:bg-[#D9FF00] selection:text-[#111111]">
+    <div
+      style={{ backgroundColor: C.white, color: C.ink }}
+      className="relative min-h-[100dvh] w-full overflow-x-clip border-0 px-4 pb-10 pt-24 font-sans selection:bg-[#D9FF00] selection:text-[#111111] sm:px-6 lg:px-12 lg:pt-28"
+    >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap');
-        .font-display { font-family: 'Archivo', sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+        body, .font-sans { font-family: 'Archivo', sans-serif; }
         .font-body { font-family: 'Inter', sans-serif; }
       `}</style>
 
-      {/* ═══════════════════════════════════════════════════════════
-         LEFT: EDITORIAL BRAND HERO STAGE (BORDERLESS DARK SURFACE)
-         ═══════════════════════════════════════════════════════════ */}
-      <aside className="relative z-10 hidden h-full w-1/2 flex-col justify-between overflow-hidden border-0 bg-[#111111] p-16 lg:flex xl:p-24">
-        <img
-          src={BG_IMAGE}
-          alt={BRAND}
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-35"
-        />
+      {/* TOP BAR */}
+      <nav
+        aria-label="Auth navigation"
+        className="fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-40 px-3 sm:px-6 md:top-4 lg:px-12"
+      >
         <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(160deg, rgba(17,17,17,0.88) 0%, rgba(17,17,17,0.72) 55%, rgba(225,29,29,0.28) 100%)",
-          }}
-        />
-
-        {/* TOP BRAND IDENTITY */}
-        <div className="relative z-10 flex items-center gap-4">
+          style={{ backgroundColor: C.white, color: C.ink }}
+          className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border-0 px-3 py-1.5 sm:px-4"
+        >
           <Link
-            to="/"
-            className={`flex items-center gap-3 rounded-full border-0 ${focusRing}`}
+            to="/home"
+            style={{ backgroundColor: C.surface, color: C.ink }}
+            className={`${pillBtn} h-10 px-4 hover:scale-105 active:scale-95`}
           >
-            <img
-              src={Logo}
-              alt={BRAND_NAME}
-              className="h-20 w-auto object-contain"
-            />
+            <ArrowLeft size={14} strokeWidth={2.5} />
+            <span>Home</span>
+          </Link>
+
+          <span
+            style={{ backgroundColor: C.lime, color: C.ink }}
+            className="hidden rounded-full border-0 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider sm:inline-flex"
+          >
+            {BRAND} · {TAGLINE}
+          </span>
+
+          <Link
+            to="/Products"
+            style={{ backgroundColor: C.lime, color: C.ink }}
+            className={`${pillBtn} h-10 px-4 hover:scale-105 active:scale-95`}
+          >
+            <span>Menu</span>
+            <ArrowRight size={14} strokeWidth={2.5} />
           </Link>
         </div>
+      </nav>
 
-        {/* CENTER TYPOGRAPHY */}
-        <div className="relative z-10 my-auto">
-          <motion.div {...fadeUp(0)}>
-            <span
-              className="mb-6 inline-flex items-center gap-2 rounded-full border-0 px-4 py-2 text-[11px] font-black uppercase tracking-wide"
-              style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
-            >
-              <Flame size={13} strokeWidth={2.5} />
-              {SLOGAN}
-            </span>
-          </motion.div>
-
-          <motion.h1
-            {...fadeUp(0.04)}
-            className="font-display text-6xl font-black uppercase leading-[0.88] tracking-[-0.04em] text-white xl:text-7xl"
-          >
-            SIGN IN <br />
-            <span style={{ color: PALETTE.red }}>TO ORDER.</span>
-          </motion.h1>
-
-          <motion.p
-            {...fadeUp(0.08)}
-            className="mt-6 max-w-sm font-body text-sm font-medium leading-relaxed text-white/85"
-          >
-            Order freshly prepared pork, burgers, pizza, and chicken in Gulu
-            City, track orders, and manage your {BRAND_NAME} account.
-          </motion.p>
-        </div>
-
-        {/* FOOTER METRICS */}
+      {/* MAIN GRID */}
+      <main className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 lg:grid-cols-12 lg:gap-10">
+        {/* LEFT BRAND PANEL (60% Ink / 30% Red / 10% Lime) */}
         <motion.div
-          {...fadeUp(0.12)}
-          className="relative z-10 flex items-center gap-10 text-xs font-semibold text-white/80"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } }}
+          style={{ backgroundColor: C.ink, color: C.white }}
+          className="flex flex-col justify-between gap-8 rounded-[2.5rem] border-0 p-6 sm:p-10 lg:col-span-6 lg:p-12"
         >
           <div>
-            <span className="block font-display text-sm font-black uppercase text-[#D9FF00]">
-              30 MINS
+            <span
+              style={{ backgroundColor: C.lime, color: C.ink }}
+              className="mb-6 inline-flex items-center gap-2 rounded-full border-0 px-4 py-2 text-[11px] font-black uppercase tracking-wide"
+            >
+              <Flame size={13} strokeWidth={2.5} style={{ color: C.red }} />
+              <span>{CITY} · Fast Ordering</span>
             </span>
-            <span>Gulu City Dispatch</span>
+
+            <h1
+              style={{
+                color: C.red,
+                fontSize: "clamp(3.2rem, 8.5vw, 6.75rem)",
+              }}
+              className="flex flex-col font-black uppercase leading-[0.84] tracking-[-0.04em]"
+            >
+              <span>SIGN IN.</span>
+              <span style={{ color: C.lime }}>EAT BOLD.</span>
+            </h1>
+
+            <p className="font-body mt-6 max-w-md text-sm font-medium leading-relaxed text-[#FFFFFF] sm:text-base">
+              Save your spot for fresh pork, burgers, pizza, and chicken in{" "}
+              {CITY}. {TAGLINE} every time you order.
+            </p>
           </div>
-          <div>
-            <span className="block font-display text-sm font-black uppercase text-white">
-              4.9 ★
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <span
+              style={{ backgroundColor: C.red, color: C.white }}
+              className="rounded-full border-0 px-4 py-2 text-[10px] font-black uppercase tracking-widest"
+            >
+              Pork · Burgers · Pizza · Chicken
             </span>
-            <span>Customer Rating</span>
+
+            <button
+              type="button"
+              onClick={fillSampleAccount}
+              style={{ backgroundColor: C.lime, color: C.ink }}
+              className={`${pillBtn} cursor-pointer px-4 py-2.5 hover:scale-105 active:scale-95`}
+            >
+              <Sparkles size={13} strokeWidth={2.5} />
+              <span>Fill Test Login</span>
+            </button>
           </div>
         </motion.div>
-      </aside>
 
-      {/* ═══════════════════════════════════════════════════════════
-         RIGHT: BORDERLESS FLAT FORM CANVAS (WHITE SURFACE)
-         ═══════════════════════════════════════════════════════════ */}
-      <main className="relative z-10 flex h-full w-full flex-col justify-between overflow-y-auto border-0 bg-white p-6 text-[#111111] sm:p-12 lg:w-1/2 lg:p-20 xl:p-24">
-        {/* MOBILE HEADER */}
-        <div className="flex items-center justify-between lg:hidden">
-          <Link
-            to="/"
-            className={`flex items-center gap-2 rounded-full border-0 ${focusRing}`}
-          >
-            <img
-              src={Logo}
-              alt={BRAND_NAME}
-              className="h-10 w-auto object-contain"
-            />
-            <span className="text-base font-black uppercase tracking-wider text-[#111111]">
-              {BRAND_NAME}
-            </span>
-          </Link>
-        </div>
+        {/* RIGHT FORM PANEL */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: 0.6, ease: EASE, delay: 0.08 },
+          }}
+          style={{ backgroundColor: C.surface, color: C.ink }}
+          className="flex flex-col justify-center rounded-[2.5rem] border-0 p-6 sm:p-10 lg:col-span-6 lg:p-12"
+        >
+          {/* MODE SWITCH */}
+          <div className="mb-7 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              style={
+                mode === "login"
+                  ? { backgroundColor: C.ink, color: C.lime }
+                  : { backgroundColor: C.white, color: C.ink }
+              }
+              className={`${pillBtn} h-10 cursor-pointer px-5 hover:scale-105 active:scale-95`}
+            >
+              Log In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("signup")}
+              style={
+                mode === "signup"
+                  ? { backgroundColor: C.ink, color: C.lime }
+                  : { backgroundColor: C.white, color: C.ink }
+              }
+              className={`${pillBtn} h-10 cursor-pointer px-5 hover:scale-105 active:scale-95`}
+            >
+              Create Account
+            </button>
+          </div>
 
-        {/* FORM CONTAINER */}
-        <div className="mx-auto my-auto w-full max-w-md py-6">
-          <motion.div {...fadeUp(0.04)} className="mb-7">
-            <h2 className="text-4xl font-black uppercase tracking-[-0.03em] text-[#111111] sm:text-5xl">
-              Sign In
-            </h2>
-            <p className="mt-2 font-body text-xs font-medium text-[#4A4A4A] sm:text-sm">
-              Enter your account credentials to proceed.
-            </p>
-          </motion.div>
+          <h2 className="text-3xl font-black uppercase tracking-tight text-[#111111] sm:text-4xl">
+            {mode === "login" ? "Welcome Back" : "Join Greenpork"}
+          </h2>
+          <p className="font-body mt-1.5 text-sm font-semibold text-[#111111]">
+            {mode === "login"
+              ? "Enter your details to jump straight to the menu."
+              : "Set up an account in seconds for quick orders."}
+          </p>
 
-          {/* FLAT SEGMENTED DEMO SWITCHER */}
-          <motion.div
-            {...fadeUp(0.06)}
-            className="mb-7 rounded-2xl border-0 bg-[#F5F5F5] p-1.5"
-          >
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => fillCredentials("admin")}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 py-3 font-display text-[11px] font-bold uppercase tracking-wider transition-colors ${focusRing} ${
-                  activeRole === "admin"
-                    ? "bg-[#111111] text-[#D9FF00]"
-                    : "bg-transparent text-[#2A2A2A] hover:bg-white hover:text-[#111111]"
-                }`}
-              >
-                <ShieldCheck size={14} />
-                As Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => fillCredentials("customer")}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 py-3 font-display text-[11px] font-bold uppercase tracking-wider transition-colors ${focusRing} ${
-                  activeRole === "customer"
-                    ? "bg-[#111111] text-[#D9FF00]"
-                    : "bg-transparent text-[#2A2A2A] hover:bg-white hover:text-[#111111]"
-                }`}
-              >
-                <UserCheck size={14} />
-                As Customer
-              </button>
-            </div>
-          </motion.div>
-
-          {/* AUTH ERROR ALERT */}
-          <AnimatePresence>
-            {authError && (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="mb-5 rounded-2xl border-0 bg-[#E11D1D]/10 px-4 py-3 font-body text-xs font-bold text-[#E11D1D]"
-              >
-                {authError}
-              </motion.div>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            {mode === "signup" && (
+              <div>
+                <label
+                  htmlFor="auth-name"
+                  className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111111]"
+                >
+                  <User size={14} strokeWidth={2.5} style={{ color: C.red }} />
+                  <span>Your Name</span>
+                </label>
+                <input
+                  id="auth-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Lubangaber Ronnie"
+                  className={inputCls}
+                />
+              </div>
             )}
-          </AnimatePresence>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {/* EMAIL */}
-            <motion.div {...fadeUp(0.08)}>
+            <div>
               <label
-                htmlFor="email"
-                className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#111111]"
+                htmlFor="auth-email"
+                className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111111]"
               >
-                Email Address
+                <Mail size={14} strokeWidth={2.5} style={{ color: C.red }} />
+                <span>Email</span>
               </label>
               <input
-                id="email"
+                id="auth-email"
                 type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? "email-error" : undefined}
-                className="h-14 w-full rounded-2xl border-0 bg-[#F5F5F5] px-5 font-body text-sm font-medium text-[#111111] placeholder:text-[#666666] outline-none ring-0 transition-colors focus:bg-[#EFEFEF]"
+                className={inputCls}
               />
-              <AnimatePresence>
-                {errors.email && (
-                  <motion.p
-                    id="email-error"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="mt-1.5 pl-1 text-xs font-bold text-[#E11D1D]"
-                  >
-                    {errors.email}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </motion.div>
+            </div>
 
-            {/* PASSWORD */}
-            <motion.div {...fadeUp(0.1)}>
-              <div className="mb-2 flex items-center justify-between">
-                <label
-                  htmlFor="password"
-                  className="text-xs font-bold uppercase tracking-wider text-[#111111]"
-                >
-                  Password
-                </label>
-                <Link
-                  to="/forgot-password"
-                  className={`rounded text-xs font-bold uppercase tracking-wide text-[#E11D1D] transition-opacity hover:opacity-75 ${focusRing}`}
-                >
-                  Forgot?
-                </Link>
-              </div>
+            <div>
+              <label
+                htmlFor="auth-password"
+                className="mb-2 flex cursor-pointer items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111111]"
+              >
+                <Lock size={14} strokeWidth={2.5} style={{ color: C.red }} />
+                <span>Password</span>
+              </label>
               <div className="relative">
                 <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  aria-invalid={!!errors.password}
-                  aria-describedby={
-                    errors.password ? "password-error" : undefined
+                  id="auth-password"
+                  type={showPass ? "text" : "password"}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
                   }
-                  className="h-14 w-full rounded-2xl border-0 bg-[#F5F5F5] pl-5 pr-12 font-body text-sm font-medium text-[#111111] placeholder:text-[#666666] outline-none ring-0 transition-colors focus:bg-[#EFEFEF]"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  className={`${inputCls} pr-12`}
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className={`absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer rounded-full border-0 p-2 text-[#4A4A4A] transition-colors hover:text-[#111111] ${focusRing}`}
-                  aria-label="Toggle password visibility"
+                  aria-label={showPass ? "Hide password" : "Show password"}
+                  onClick={() => setShowPass((prev) => !prev)}
+                  style={{ color: C.ink }}
+                  className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 transition-colors hover:bg-[#D9FF00] focus-visible:outline-none"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-              <AnimatePresence>
-                {errors.password && (
-                  <motion.p
-                    id="password-error"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="mt-1.5 pl-1 text-xs font-bold text-[#E11D1D]"
-                  >
-                    {errors.password}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </motion.div>
+            </div>
 
-            {/* SUBMIT BUTTON */}
-            <motion.div {...fadeUp(0.12)} className="pt-3">
+            {errorMsg && (
+              <p
+                role="alert"
+                style={{ color: C.red }}
+                className="text-xs font-extrabold tracking-tight"
+              >
+                {errorMsg}
+              </p>
+            )}
+
+            <div className="pt-2">
               <motion.button
                 type="submit"
-                disabled={loading}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                transition={SPRING}
-                className={`flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-0 font-display text-xs font-black uppercase tracking-wider transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
-                style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
+                disabled={submitting}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                style={{ backgroundColor: C.lime, color: C.ink }}
+                className={`${pillBtn} h-12 w-full cursor-pointer px-6 disabled:opacity-60`}
               >
-                {loading ? (
-                  <Loader2 size={18} className="animate-spin" />
-                ) : (
-                  <>
-                    Sign In
-                    <ArrowRight size={16} strokeWidth={2.5} />
-                  </>
-                )}
+                <span>
+                  {submitting
+                    ? "Signing In..."
+                    : mode === "login"
+                      ? "Continue to Menu"
+                      : "Create & Continue"}
+                </span>
+                <ArrowRight size={15} strokeWidth={2.75} />
               </motion.button>
-            </motion.div>
+            </div>
           </form>
 
-          {/* FOOTER SWITCH NOTE */}
-          <motion.div {...fadeUp(0.14)} className="mt-8 text-center sm:text-left">
-            <p className="font-body text-xs font-medium text-[#4A4A4A]">
-              Don't have an account?{" "}
-              <Link
-                to="/register"
-                className={`rounded font-display font-black uppercase tracking-wider text-[#E11D1D] hover:underline ${focusRing}`}
-              >
-                Register Now
-              </Link>
-            </p>
-          </motion.div>
-        </div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-2 text-xs font-extrabold">
+            <Link
+              to="/Products"
+              style={{ color: C.red }}
+              className="underline underline-offset-4 transition-colors hover:text-[#111111] focus-visible:outline-none"
+            >
+              Skip &amp; browse as guest
+            </Link>
 
-        {/* LEGAL ROW */}
-        <div className="py-2 text-center sm:text-left">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-[#4A4A4A]">
-            © {new Date().getFullYear()} {BRAND_NAME} · {SLOGAN}
-          </p>
-        </div>
+            <Link
+              to="/returnPolicy"
+              style={{ color: C.ink }}
+              className="transition-colors hover:text-[#E11D1D] focus-visible:outline-none"
+            >
+              Return Policy
+            </Link>
+          </div>
+        </motion.div>
       </main>
     </div>
   );

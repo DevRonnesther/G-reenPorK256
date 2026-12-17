@@ -1,21 +1,27 @@
-import React, { useState, useEffect } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useCart } from "../cart/CartContext";
 import {
-  X,
   Phone,
   Clock,
   ShoppingCart,
   UserCircle,
+  ArrowUpRight,
   ArrowRight,
   MapPin,
+  X,
+  Flame,
+  UtensilsCrossed,
+  Sparkles,
+  MessageSquare,
 } from "lucide-react";
 import GreenPorkIcon from "../../assets/Greenore01.png";
 
 /* ───────────── CONFIG + DESIGN TOKENS ───────────── */
 const BRAND = "Greenpork";
 const SLOGAN = "Eat Fresh. Live Happy";
+const CITY = "Gulu City";
 const PHONE = "256776464823";
 const DISPLAY_PHONE = "+256 776 464 823";
 const HOURS = "10:00 AM – 10:00 PM";
@@ -24,64 +30,129 @@ const PALETTE = {
   red: "#E11D1D",
   lime: "#D9FF00",
   ink: "#111111",
-  charcoal: "#2A2A2A",
-  muted: "#4A4A4A",
   surface: "#F5F5F5",
-  surfaceHover: "#EFEFEF",
   white: "#FFFFFF",
 };
 
 const NAV_LINKS = [
-  { label: "Home", to: "/home", desc: "Start Here", tag: "01" },
+  {
+    label: "Home",
+    to: "/home",
+    desc: "Start here & featured picks",
+    icon: Flame,
+  },
   {
     label: "Menu",
     to: "/Products",
-    desc: "Pork, Burgers, Pizza & Chicken",
-    tag: "02",
+    desc: "Pork cuts, burgers, pizza & chicken",
+    icon: UtensilsCrossed,
+    featured: true,
   },
-  { label: "About Us", to: "/aboutUs", desc: "Our Craft & Story", tag: "03" },
-  { label: "Contact", to: "/contactUs", desc: "Say Hello", tag: "04" },
+  {
+    label: "About Us",
+    to: "/aboutUs",
+    desc: "Our kitchen craft & local sourcing",
+    icon: Sparkles,
+  },
+  {
+    label: "Contact",
+    to: "/contactUs",
+    desc: "Reach the team or book catering",
+    icon: MessageSquare,
+  },
+];
+
+const QUICK_CRAVINGS = [
+  { label: "Pork Cuts", query: "pork" },
+  { label: "Burgers", query: "burger" },
+  { label: "Pizza", query: "pizza" },
+  { label: "Chicken", query: "chicken" },
 ];
 
 const cx = (...classes) => classes.filter(Boolean).join(" ");
-const spring = { type: "spring", stiffness: 240, damping: 24 };
-const ease = [0.16, 1, 0.3, 1];
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]";
+const SPRING = { type: "spring", stiffness: 260, damping: 28 };
+const EASE = [0.16, 1, 0.3, 1];
 
-function Logo({ onClick }) {
+const focusRing = "focus-visible:outline-none";
+const islandBtn =
+  "relative flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 transition-transform duration-200 hover:scale-105 active:scale-95";
+
+/* ───────────── LOGO ───────────── */
+function Logo({ onClick, className = "" }) {
   return (
     <Link
       to="/home"
       onClick={onClick}
-      aria-label={`${BRAND} home`}
+      aria-label={BRAND}
       className={cx(
-        "group flex shrink-0 select-none items-center gap-2.5 rounded-full border-0",
-        focusRing
+        "flex shrink-0 select-none items-center rounded-full border-0 px-2 py-1 transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98]",
+        focusRing,
+        className
       )}
     >
       <img
         src={GreenPorkIcon}
         alt={BRAND}
-        className="block h-9 w-auto max-w-[120px] object-contain transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:max-w-[140px] md:h-11 md:max-w-[180px]"
+        className="block h-8 w-auto max-w-[170px] object-contain sm:h-10 md:max-w-[200px]"
       />
     </Link>
   );
 }
 
-export default function Navbar() {
+/* ───────────── NAVBAR ───────────── */
+export default function Navbar({ theme }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+
+  const lastY = useRef(0);
+  const menuBtnRef = useRef(null);
+  const modalRef = useRef(null);
+
   const { totalItems = 0 } = useCart() || {};
   const location = useLocation();
+  const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
-  const year = new Date().getFullYear();
+
+  const activeTo = NAV_LINKS.find(
+    (l) => l.to.toLowerCase() === location.pathname.toLowerCase()
+  )?.to;
+
+  const barStyle = theme
+    ? {
+      backgroundColor: isScrolled ? theme.bg : theme.glass,
+      color: theme.fg,
+    }
+    : {
+      backgroundColor: isScrolled
+        ? "rgba(255, 255, 255, 0.96)"
+        : "rgba(255, 255, 255, 0.84)",
+      color: PALETTE.ink,
+    };
+
+  const pillSurfaceStyle = (isActive) => {
+    if (theme) {
+      return isActive
+        ? { backgroundColor: theme.accent, color: theme.accentText }
+        : { backgroundColor: theme.glass, color: theme.fg };
+    }
+    return isActive
+      ? { backgroundColor: PALETTE.lime, color: PALETTE.ink }
+      : { backgroundColor: PALETTE.surface, color: PALETTE.ink };
+  };
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    function onScroll() {
+      const y = window.scrollY;
+      setIsScrolled(y > 16);
+      if (Math.abs(y - lastY.current) > 8 && !isOpen) {
+        setHidden(y > lastY.current && y > 140);
+        lastY.current = y;
+      }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isOpen]);
 
   useEffect(() => {
     setIsOpen(false);
@@ -93,21 +164,47 @@ export default function Navbar() {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        requestAnimationFrame(() => menuBtnRef.current?.focus());
+        return;
+      }
 
+      if (e.key === "Tab" && modalRef.current) {
+        const focusables = modalRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, [isOpen]);
 
-  const circleBtn = cx(
-    "relative flex h-10 w-10 md:h-11 md:w-11 cursor-pointer items-center justify-center rounded-full border-0 bg-[#FFFFFF] text-[#111111] transition-transform duration-200 hover:scale-105 active:scale-95",
-    focusRing
-  );
+  const close = () => {
+    setIsOpen(false);
+    requestAnimationFrame(() => menuBtnRef.current?.focus());
+  };
+
+  const handleCravingClick = (query) => {
+    setIsOpen(false);
+    navigate(`/Products?search=${encodeURIComponent(query)}`);
+  };
 
   return (
     <>
@@ -117,35 +214,36 @@ export default function Navbar() {
         .font-body { font-family: 'Inter', sans-serif; }
       `}</style>
 
-      {/* SPLIT EDITORIAL HEADER BAR */}
-      <header
-        className={cx(
-          "fixed inset-x-0 top-0 z-50 border-0 font-display transition-all duration-300",
-          isScrolled ? "bg-[#FFFFFF]/90 py-3 backdrop-blur-md" : "bg-transparent py-5"
-        )}
+      {/* FLOATING BORDERLESS HEADER */}
+      <motion.header
+        animate={{ y: hidden ? "-140%" : 0 }}
+        transition={
+          shouldReduceMotion ? { duration: 0 } : { duration: 0.35, ease: EASE }
+        }
+        onFocusCapture={() => setHidden(false)}
+        className="font-display fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 px-3 sm:px-6 md:top-4 lg:px-12"
       >
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-4 md:px-12">
-          {/* Left: Brand & Hub */}
+        <div
+          // style={barStyle}
+          className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border-0 px-2.5 py-1.5 backdrop-blur-md// transition-colors duration-500 sm:px-3.5"
+        >
           <Logo />
 
-          {/* Center: Desktop Quick-Nav Rail */}
+          {/* Desktop quick links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 rounded-full border-0 bg-[#F5F5F5] p-1.5 md:flex//"
+            className="hidden items-center gap-1.5 md:flex//"
           >
             {NAV_LINKS.map((item) => {
-              const isActive =
-                location.pathname.toLowerCase() === item.to.toLowerCase();
+              const isCurrent = activeTo === item.to;
               return (
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  style={pillSurfaceStyle(isCurrent)}
                   className={cx(
-                    "rounded-full border-0 px-4 py-2 text-[11px] font-black uppercase tracking-wider transition-colors duration-200",
-                    focusRing,
-                    isActive
-                      ? "bg-[#111111] text-[#D9FF00]"
-                      : "text-[#111111] hover:bg-[#EFEFEF]"
+                    "rounded-full border-0 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide transition-transform duration-200 hover:scale-105 active:scale-95",
+                    focusRing
                   )}
                 >
                   {item.label}
@@ -154,250 +252,356 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right: Order CTA, Cart, Account & Menu Drawer */}
-          <div className="flex items-center gap-2 md:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Profile */}
+            <div className="hidden">
             <Link
-              to="/Products"
-              className={cx(
-                "hidden items-center justify-center rounded-full border-0 px-5 py-2.5 text-xs font-black uppercase tracking-wider transition-transform duration-200 hover:scale-105 active:scale-95 sm:inline-flex",
-                focusRing
+              to="/register"
+              aria-label="Profile and account"
+              style={pillSurfaceStyle(
+                location.pathname.toLowerCase() === "/register"
               )}
-              style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
+              className={cx(islandBtn, focusRing)}
             >
-              Order now
+              <UserCircle size={19} strokeWidth={2.25} />
             </Link>
+            </div>
 
+            {/* Cart */}
             <Link
               to="/cart"
-              className={cx(circleBtn, "group")}
-              aria-label="Cart"
+              aria-label={`Cart, ${totalItems} items`}
+              style={pillSurfaceStyle(
+                location.pathname.toLowerCase() === "/cart"
+              )}
+              className={cx(islandBtn, focusRing)}
             >
-              <ShoppingCart
-                size={18}
-                className="transition-transform duration-200 group-hover:-rotate-12"
-              />
+              <ShoppingCart size={18} strokeWidth={2.25} />
               {totalItems > 0 && (
-                <span
-                  className="font-display absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-0 text-[10px] font-black tabular-nums text-[#FFFFFF] transition-transform duration-200 group-hover:scale-110"
-                  style={{ backgroundColor: PALETTE.red }}
+                <motion.span
+                  key={totalItems}
+                  initial={shouldReduceMotion ? {} : { scale: 1.35 }}
+                  animate={{ scale: 1 }}
+                  transition={SPRING}
+                  style={{
+                    backgroundColor: PALETTE.red,
+                    color: PALETTE.white,
+                  }}
+                  className="font-display absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full border-0 px-1 text-[10px] font-black tabular-nums"
                 >
                   {totalItems}
-                </span>
+                </motion.span>
               )}
             </Link>
 
-            <Link to="/register" className={circleBtn} aria-label="Account">
-              <UserCircle size={18} />
-            </Link>
-
+            {/* Menu */}
             <button
+              ref={menuBtnRef}
               type="button"
-              onClick={() => setIsOpen((prev) => !prev)}
-              className={cx(
-                circleBtn,
-                "flex flex-col items-center justify-center gap-[3px]"
-              )}
+              aria-label="Open menu"
+              aria-haspopup="dialog"
               aria-expanded={isOpen}
-              aria-label="Toggle navigation"
+              onClick={() => setIsOpen(true)}
+              style={{
+                backgroundColor: PALETTE.lime,
+                color: PALETTE.ink,
+              }}
+              className={cx(islandBtn, "group flex-col gap-[3.5px]", focusRing)}
             >
-              {isOpen ? (
-                <X size={18} />
-              ) : (
-                <>
-                  <div className="h-[2px] w-4 rounded-full bg-[#111111]" />
-                  <div
-                    className="h-[2px] w-2.5 rounded-full"
-                    style={{ backgroundColor: PALETTE.red }}
-                  />
-                </>
-              )}
+              <span
+                className="h-[2px] w-4 rounded-full transition-transform duration-200 group-hover:translate-x-0.5"
+                style={{ backgroundColor: PALETTE.ink }}
+              />
+              <span
+                className="h-[2px] w-4 rounded-full transition-transform duration-200 group-hover:scale-x-110"
+                style={{ backgroundColor: PALETTE.red }}
+              />
+              <span
+                className="h-[2px] w-4 rounded-full transition-transform duration-200 group-hover:-translate-x-0.5"
+                style={{ backgroundColor: PALETTE.ink }}
+              />
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
-      {/* FULL-SCREEN EDITORIAL OVERLAY MENU */}
+      {/* BORDERLESS BENTO COMMAND MODAL */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={
-              shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: "-100%" }
-            }
-            animate={
-              shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }
-            }
-            exit={
-              shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: "-100%" }
-            }
-            transition={{ duration: 0.65, ease }}
-            className="fixed inset-0 z-[60] flex h-[100dvh] w-full flex-col justify-between overflow-hidden border-0 bg-[#FFFFFF] font-display text-[#111111]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: EASE }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) close();
+            }}
+            className="font-display fixed inset-0 z-[60] flex items-end justify-center bg-black/65 p-0 backdrop-blur-md sm:items-center sm:p-4 md:p-6"
           >
-            {/* Top Bar */}
-            <div className="mx-auto flex w-full max-w-[1500px] shrink-0 items-center justify-between px-6 pt-5 md:px-12">
-              <Logo onClick={() => setIsOpen(false)} />
-              <motion.button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                whileHover={
-                  shouldReduceMotion ? {} : { scale: 1.08, rotate: 90 }
-                }
-                whileTap={shouldReduceMotion ? {} : { scale: 0.92 }}
-                transition={spring}
-                className={cx(
-                  "flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-0 bg-[#111111] text-[#FFFFFF] md:h-11 md:w-11",
-                  focusRing
-                )}
-                aria-label="Close menu"
-              >
-                <X size={20} />
-              </motion.button>
-            </div>
+            <motion.div
+              ref={modalRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Site navigation"
+              initial={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 24, scale: 0.96 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 18, scale: 0.97 }
+              }
+              transition={{ duration: 0.3, ease: EASE }}
+              drag={shouldReduceMotion ? false : "y"}
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.35 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 110 || info.velocity.y > 500) close();
+              }}
+              style={{ backgroundColor: PALETTE.white, color: PALETTE.ink }}
+              className="relative flex max-h-[93dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[2rem] border-0 sm:max-h-[90dvh] sm:rounded-[2rem]"
+            >
+              {/* MOBILE SWIPE HANDLE */}
+              <div
+                aria-hidden="true"
+                className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-black/15 sm:hidden"
+              />
 
-            {/* Split Content */}
-            <div className="mx-auto grid w-full max-w-[1500px] flex-1 grid-cols-1 items-center gap-6 overflow-y-auto px-6 py-4 lg:grid-cols-12 lg:py-6">
-              <div className="flex flex-col justify-center lg:col-span-5">
-                <div>
+              {/* TOP BAR */}
+              <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-3.5 pb-3 sm:px-7 sm:pt-6">
+                <div className="flex items-center gap-3">
+                  <Logo onClick={close} />
                   <span
-                    className="mb-3 inline-block rounded-full border-0 px-4 py-1.5 text-[11px] font-black uppercase tracking-widest"
-                    style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
+                    style={{
+                      backgroundColor: PALETTE.surface,
+                      color: PALETTE.ink,
+                    }}
+                    className="hidden rounded-full border-0 px-3 py-1 text-[11px] font-bold uppercase tracking-wider sm:inline-flex"
                   >
-                    {SLOGAN} · Gulu City
+                    {SLOGAN}
                   </span>
-                  <h2 className="text-3xl font-black uppercase leading-[0.9] tracking-[-0.04em] text-[#111111] md:text-6xl">
-                    Eat Bold. <br />
-                    <span style={{ color: PALETTE.red }}>Crave More.</span>
-                  </h2>
-                  <p className="mt-3 max-w-sm font-body text-xs font-medium leading-relaxed text-[#2A2A2A] md:text-sm">
-                    Freshly prepared pork, burgers, pizza, and chicken in Gulu
-                    City, delivered hot right to your doorstep.
-                  </p>
                 </div>
 
-                <div className="mt-5 space-y-2 pt-2">
-                  <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-[#111111]">
-                    <MapPin size={15} style={{ color: PALETTE.red }} />
-                    <span>Gulu City, Uganda</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-[#111111]">
-                    <Clock size={15} style={{ color: PALETTE.red }} />
-                    <span>{HOURS}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-[#111111]">
-                    <Phone size={15} style={{ color: PALETTE.red }} />
-                    <a
-                      href={`tel:+${PHONE}`}
-                      className={cx("rounded-full hover:underline", focusRing)}
-                    >
-                      {DISPLAY_PHONE}
-                    </a>
-                  </div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/register"
+                    onClick={close}
+                    style={{
+                      backgroundColor: PALETTE.surface,
+                      color: PALETTE.ink,
+                    }}
+                    className={cx(
+                      "flex h-10 items-center gap-2 rounded-full border-0 px-3.5 text-xs font-extrabold uppercase tracking-wide transition-transform duration-200 hover:scale-105 active:scale-95",
+                      focusRing
+                    )}
+                  >
+                    <UserCircle size={16} strokeWidth={2.25} />
+                    <span>Account</span>
+                  </Link>
+
+                  <Link
+                    to="/cart"
+                    onClick={close}
+                    style={{
+                      backgroundColor: PALETTE.lime,
+                      color: PALETTE.ink,
+                    }}
+                    className={cx(
+                      "flex h-10 items-center gap-2 rounded-full border-0 px-3.5 text-xs font-extrabold uppercase tracking-wide transition-transform duration-200 hover:scale-105 active:scale-95",
+                      focusRing
+                    )}
+                  >
+                    <ShoppingCart size={16} strokeWidth={2.5} />
+                    <span className="tabular-nums">Cart ({totalItems})</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    aria-label="Close menu"
+                    onClick={close}
+                    style={{
+                      backgroundColor: PALETTE.ink,
+                      color: PALETTE.white,
+                    }}
+                    className={cx(
+                      "flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 transition-transform duration-200 hover:scale-105 active:scale-95",
+                      focusRing
+                    )}
+                  >
+                    <X size={18} strokeWidth={2.5} />
+                  </button>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-2.5 lg:col-span-7">
-                {NAV_LINKS.map((item, i) => {
-                  const isActive =
-                    location.pathname.toLowerCase() === item.to.toLowerCase();
-                  return (
-                    <motion.div
-                      key={item.to}
-                      initial={
-                        shouldReduceMotion
-                          ? { opacity: 0 }
-                          : { opacity: 0, x: 40, filter: "blur(6px)" }
-                      }
-                      animate={{
-                        opacity: 1,
-                        x: 0,
-                        filter: "blur(0px)",
-                        transition: { delay: 0.15 + i * 0.08, ease },
-                      }}
-                    >
+              {/* BENTO BODY */}
+              <div className="grid flex-1 grid-cols-1 gap-3 overflow-y-auto px-5 pb-6 sm:grid-cols-12 sm:px-7 sm:pb-7">
+                {/* PRIMARY ROUTE TILES */}
+                <div className="grid grid-cols-1 gap-3 sm:col-span-7 sm:grid-cols-2">
+                  {NAV_LINKS.map((item) => {
+                    const Icon = item.icon;
+                    const isCurrent = activeTo === item.to;
+                    const isFeatured = Boolean(item.featured);
+
+                    const tileStyle = isFeatured
+                      ? { backgroundColor: PALETTE.red, color: PALETTE.white }
+                      : isCurrent
+                        ? { backgroundColor: PALETTE.lime, color: PALETTE.ink }
+                        : {
+                          backgroundColor: PALETTE.surface,
+                          color: PALETTE.ink,
+                        };
+
+                    return (
                       <NavLink
+                        key={item.to}
                         to={item.to}
-                        onClick={() => setIsOpen(false)}
+                        onClick={close}
+                        style={tileStyle}
                         className={cx(
-                          "group relative flex items-center justify-between rounded-[2rem] border-0 p-4 transition-all duration-300 hover:scale-[1.01] md:p-6",
-                          focusRing,
-                          isActive
-                            ? "bg-[#111111] text-[#FFFFFF]"
-                            : "bg-[#F5F5F5] text-[#111111] hover:bg-[#EFEFEF]"
+                          "group flex min-h-[112px] flex-col justify-between rounded-[1.5rem] border-0 p-4 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.99] sm:min-h-[132px] sm:p-5",
+                          focusRing
                         )}
                       >
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center justify-between">
                           <span
-                            className={cx(
-                              "text-xs font-bold uppercase tracking-widest",
-                              isActive ? "text-[#D9FF00]" : "text-[#E11D1D]"
-                            )}
+                            style={{
+                              backgroundColor: isFeatured
+                                ? PALETTE.lime
+                                : isCurrent
+                                  ? PALETTE.ink
+                                  : PALETTE.white,
+                              color: isFeatured
+                                ? PALETTE.ink
+                                : isCurrent
+                                  ? PALETTE.lime
+                                  : PALETTE.ink,
+                            }}
+                            className="flex h-9 w-9 items-center justify-center rounded-full border-0"
                           >
-                            {item.tag}
+                            <Icon size={17} strokeWidth={2.5} />
                           </span>
-                          <div>
-                            <h3
-                              className={cx(
-                                "text-lg font-black uppercase leading-none tracking-tight transition-transform duration-300 group-hover:translate-x-2 md:text-3xl",
-                                isActive ? "text-[#FFFFFF]" : "text-[#111111]"
-                              )}
-                            >
-                              {item.label}
-                            </h3>
-                            <p
-                              className={cx(
-                                "mt-1 text-[10px] font-bold uppercase tracking-wider md:text-xs",
-                                isActive ? "text-[#FFFFFF]/75" : "text-[#4A4A4A]"
-                              )}
-                            >
-                              {item.desc}
-                            </p>
-                          </div>
+
+                          <ArrowUpRight
+                            size={18}
+                            strokeWidth={2.5}
+                            className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                          />
                         </div>
 
-                        <div
-                          className={cx(
-                            "flex h-9 w-9 items-center justify-center rounded-full border-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 md:h-11 md:w-11",
-                            isActive
-                              ? "bg-[#D9FF00] text-[#111111]"
-                              : "bg-[#111111] text-[#FFFFFF]"
-                          )}
-                        >
-                          <ArrowRight size={16} strokeWidth={2.5} />
+                        <div>
+                          <div className="text-lg font-black uppercase tracking-tight sm:text-xl">
+                            {item.label}
+                          </div>
+                          <p className="font-body mt-0.5 text-xs opacity-80">
+                            {item.desc}
+                          </p>
                         </div>
                       </NavLink>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            </div>
+                    );
+                  })}
+                </div>
 
-            {/* Bottom Footer Bar */}
-            <div className="mx-auto flex w-full max-w-[1500px] shrink-0 flex-col items-center justify-between gap-3 border-0 px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-[#2A2A2A] sm:flex-row md:px-12">
-              <p>
-                © {year} {BRAND}. {SLOGAN}. All rights reserved.
-              </p>
-              <div className="flex items-center gap-6">
-                <Link
-                  to="/cart"
-                  onClick={() => setIsOpen(false)}
-                  className={cx(
-                    "rounded-full px-2 py-0.5 tabular-nums transition-colors hover:text-[#E11D1D]",
-                    focusRing
-                  )}
-                >
-                  Cart ({totalItems})
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setIsOpen(false)}
-                  className={cx(
-                    "rounded-full px-2 py-0.5 transition-colors hover:text-[#E11D1D]",
-                    focusRing
-                  )}
-                >
-                  Account
-                </Link>
+                {/* CRAVINGS + ORDER INFO COLUMN */}
+                <div className="flex flex-col gap-3 sm:col-span-5">
+                  <div
+                    style={{
+                      backgroundColor: PALETTE.lime,
+                      color: PALETTE.ink,
+                    }}
+                    className="flex flex-col justify-between rounded-[1.5rem] border-0 p-4 sm:p-5"
+                  >
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider opacity-75">
+                        Instant Cravings
+                      </div>
+                      <div className="mt-1 text-lg font-black uppercase tracking-tight">
+                        Jump straight to a dish
+                      </div>
+                    </div>
+
+                    <div className="mt-3.5 flex flex-wrap gap-2">
+                      {QUICK_CRAVINGS.map((craving) => (
+                        <button
+                          key={craving.query}
+                          type="button"
+                          onClick={() => handleCravingClick(craving.query)}
+                          style={{
+                            backgroundColor: PALETTE.white,
+                            color: PALETTE.ink,
+                          }}
+                          className={cx(
+                            "cursor-pointer rounded-full border-0 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wide transition-transform duration-200 hover:scale-105 active:scale-95",
+                            focusRing
+                          )}
+                        >
+                          {craving.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      backgroundColor: PALETTE.ink,
+                      color: PALETTE.white,
+                    }}
+                    className="flex flex-1 flex-col justify-between rounded-[1.5rem] border-0 p-4 sm:p-5"
+                  >
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex items-center gap-2 font-bold uppercase tracking-wide">
+                        <MapPin
+                          size={15}
+                          strokeWidth={2.5}
+                          style={{ color: PALETTE.lime }}
+                        />
+                        <span>{CITY} Kitchen & Delivery</span>
+                      </div>
+                      <div className="flex items-center gap-2 font-bold uppercase tracking-wide opacity-90">
+                        <Clock
+                          size={15}
+                          strokeWidth={2.5}
+                          style={{ color: PALETTE.lime }}
+                        />
+                        <span className="tabular-nums">{HOURS}</span>
+                      </div>
+                      <a
+                        href={`tel:${PHONE}`}
+                        className={cx(
+                          "flex items-center gap-2 rounded-full border-0 font-bold uppercase tracking-wide opacity-90 hover:opacity-100",
+                          focusRing
+                        )}
+                      >
+                        <Phone
+                          size={15}
+                          strokeWidth={2.5}
+                          style={{ color: PALETTE.lime }}
+                        />
+                        <span className="tabular-nums">{DISPLAY_PHONE}</span>
+                      </a>
+                    </div>
+
+                    <Link
+                      to="/Products"
+                      onClick={close}
+                      style={{
+                        backgroundColor: PALETTE.lime,
+                        color: PALETTE.ink,
+                      }}
+                      className={cx(
+                        "mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full border-0 px-4 text-xs font-black uppercase tracking-wide transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]",
+                        focusRing
+                      )}
+                    >
+                      <span>Order Full Menu</span>
+                      <ArrowRight size={15} strokeWidth={2.5} />
+                    </Link>
+                  </div>
+                </div>
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,14 +1,14 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import GreenSplash from "../page/greensplash.jsx";
-import Hero from "../Hero/hero";
-import Review from "../page/review";
-import Abouts from "../page/Abouts";
-import ReturnPolicy from "../page/ReturnPolicy";
-import Contact from "../page/contact";
-import Layout from "../components/Layout/layout";
-import Login from "../page/Login.jsx";
-import Register from "../page/Register.jsx";
+import Hero from "../Hero/hero.jsx";
+import Review from "../page/review.jsx";
+import Abouts from "../page/Abouts.jsx";
+import ReturnPolicy from "../page/ReturnPolicy.jsx";
+import Contact from "../page/contact.jsx";
+import Layout from "../components/Layout/layout.jsx";
+// import Login from "../page/Login.jsx";
+// import Register from "../page/Register.jsx";
 import Products from "../page/Products.jsx";
 import CartItems from "../components/cart/CartItems.jsx";
 
@@ -22,7 +22,7 @@ const Router = () => {
   return (
     <Routes>
       <Route path="/" element={<GreenSplash />} />
-      <Route
+      {/* <Route
         path="/login"
         element={
           <FullScreenAuth>
@@ -37,7 +37,7 @@ const Router = () => {
             <Register />
           </FullScreenAuth>
         }
-      />
+      /> */}
 
       <Route path="/home" element={<Hero />} />
       <Route path="/layout" element={<Layout />} />

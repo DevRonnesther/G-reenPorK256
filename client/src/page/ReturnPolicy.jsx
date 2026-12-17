@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -11,17 +11,21 @@ import {
   ShieldCheck,
   Truck,
   ArrowRight,
+  ArrowUpRight,
   ShoppingBasket,
   Flame,
+  MessageCircle,
 } from "lucide-react";
 
 const BRAND = "Greenpork";
-const SLOGAN = "Eat Fresh. Live Happy";
-const PHONE_DISPLAY = "+256 776 464 823";
-const PHONE_LINK = "tel:+256776464823";
-const EMAIL = "greenporkie@gmail.com";
+const TAGLINE = "Eat Fresh. Live Happy";
+const CITY = "Gulu City";
+const PHONE_TEXT = "+256 776 464 823";
+const PHONE_HREF = "tel:+256776464823";
+const WHATSAPP = "256776464823";
+const SUPPORT_EMAIL = "greenporkie@gmail.com";
 
-const PALETTE = {
+const COLORS = {
   lime: "#D9FF00",
   red: "#E11D1D",
   wordRed: "#FF8F7A",
@@ -33,217 +37,307 @@ const PALETTE = {
   white: "#FFFFFF",
 };
 
-const RETURN_RULES = [
+const QUICK_CHECKS = [
+  {
+    id: "wrong-item",
+    label: "Wrong or Missing Item",
+    window: "Report within 24 hours",
+    outcome: "Priority replacement or full refund after quick check.",
+    waText: `Hi ${BRAND} (${CITY}), I received a wrong or missing item on my order.`,
+  },
+  {
+    id: "damaged",
+    label: "Damaged Packaging",
+    window: "Report within 24 hours",
+    outcome: "Share a photo with our team for fast resolution or credit.",
+    waText: `Hi ${BRAND} (${CITY}), my order arrived with damaged packaging.`,
+  },
+  {
+    id: "cancel",
+    label: "Cancel Before Prep",
+    window: "Before 8:00 AM",
+    outcome: "Free cancellation before kitchen prep starts on delivery day.",
+    waText: `Hi ${BRAND} (${CITY}), I need help with an order cancellation.`,
+  },
+];
+
+const RULES = [
   {
     icon: AlertCircle,
-    title: "Perishable Products",
-    text: "Due to hygiene and food safety regulations, freshly prepared pork, burgers, pizza, and chicken cannot be returned or exchanged after delivery has been completed.",
-    highlight: null,
+    title: "Perishable Food Items",
+    before:
+      "Because of food safety and hygiene rules, freshly cooked pork, burgers, pizza, and chicken cannot be returned once handed over.",
+    badge: null,
     after: null,
   },
   {
     icon: CheckCircle2,
-    title: "Damaged or Incorrect Orders",
-    text: "Please inspect your delivery promptly. Contact us within ",
-    highlight: "24 hours",
-    after:
-      " of dispatch if your order is incorrect, damaged, or below quality standards.",
+    title: "Wrong or Damaged Orders",
+    before: "Check your bag when it arrives and reach out within ",
+    badge: "24 hours",
+    after: " if anything is missing, mixed up, or not up to standard.",
   },
   {
     icon: Clock,
-    title: "Refund Processing",
-    text: "Approved refunds are credited to your original payment method or local mobile money wallet within ",
-    highlight: "3–5 business days",
+    title: "Refund Timeline",
+    before:
+      "Once a claim is approved, refunds go back to your original payment method or mobile money within ",
+    badge: "3–5 business days",
     after: ".",
   },
 ];
 
-const ASSURANCES = [
+const GUIDELINES = [
   {
     icon: ShieldCheck,
-    title: "Food Safety Assurance",
-    text: "All cuts and prepared dishes—pork, burgers, pizza, and chicken—are handled under strict hygienic and sanitary standards.",
+    title: "Food Safety First",
+    text: "Every batch of pork, burgers, pizza, and chicken is prepared and packed under clean kitchen practices.",
   },
   {
     icon: Truck,
-    title: "Gulu City Delivery Guidelines",
-    text: "Our local dispatch works rapidly to keep orders hot and fresh. Please share clear physical landmarks in Gulu City to prevent delays.",
+    title: "Clear Gulu Drop-Offs",
+    text: `Add clear landmarks in ${CITY} so riders reach you fast while food is still hot.`,
   },
 ];
 
-const SUPPORT = [
+const CONTACTS = [
   {
     icon: Phone,
     label: "Phone Desk",
-    value: PHONE_DISPLAY,
-    href: PHONE_LINK,
+    value: PHONE_TEXT,
+    href: PHONE_HREF,
+    tabular: true,
   },
   {
     icon: Mail,
     label: "Email Support",
-    value: EMAIL,
-    href: `mailto:${EMAIL}`,
+    value: SUPPORT_EMAIL,
+    href: `mailto:${SUPPORT_EMAIL}`,
   },
   {
     icon: MapPin,
     label: "Service Hub",
-    value: "Gulu City, Uganda",
+    value: `${CITY}, Uganda`,
     href: null,
   },
 ];
 
-const SPRING = { type: "spring", stiffness: 220, damping: 26 };
-const EASE = [0.16, 1, 0.3, 1];
-const VIEWPORT = { once: true, margin: "-60px" };
+const pillClass =
+  "inline-flex items-center justify-center gap-1.5 rounded-full border-0 font-extrabold uppercase tracking-wide transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none";
 
-const cx = (...classes) => classes.filter(Boolean).join(" ");
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]";
-
-const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 20, filter: "blur(6px)" },
-  animate: {
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.65, ease: EASE, delay },
-  },
-});
-
-const revealProps = (delay = 0) => ({
-  initial: { opacity: 0, y: 20, filter: "blur(6px)" },
-  whileInView: { opacity: 1, y: 0, filter: "blur(0px)" },
-  viewport: VIEWPORT,
-  transition: { duration: 0.65, ease: EASE, delay },
-});
-
-function Eyebrow({ children }) {
+function SectionBadge({ children }) {
   return (
-    <span className="mb-5 inline-flex items-center gap-2 rounded-full border-0 bg-[#111111] px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-[#D9FF00]">
+    <span
+      style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+      className="mb-4 inline-flex items-center gap-2 rounded-full border-0 px-4 py-2 text-[11px] font-bold uppercase tracking-wide"
+    >
       <Flame size={13} strokeWidth={2.5} />
       <span>{children}</span>
     </span>
   );
 }
 
-function IconBadge({ icon: Icon, size = "md" }) {
-  const box = size === "lg" ? "h-14 w-14" : "h-11 w-11";
+function RoundIcon({ icon: Icon, large = false }) {
   return (
     <div
-      className={cx(
-        box,
-        "flex shrink-0 items-center justify-center rounded-full border-0 text-[#D9FF00]"
-      )}
-      style={{ backgroundColor: PALETTE.ink }}
+      style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+      className={`${large ? "h-14 w-14" : "h-11 w-11"
+        } flex shrink-0 items-center justify-center rounded-full border-0`}
     >
-      <Icon size={size === "lg" ? 22 : 18} strokeWidth={2.2} />
+      <Icon size={large ? 22 : 18} strokeWidth={2.2} />
     </div>
-  );
-}
-
-function Mark({ children }) {
-  return (
-    <strong
-      className="rounded-md border-0 px-1.5 py-0.5 font-black"
-      style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
-    >
-      {children}
-    </strong>
   );
 }
 
 export default function ReturnPolicy() {
   const year = new Date().getFullYear();
+  const [selectedCheck, setSelectedCheck] = useState(QUICK_CHECKS[0].id);
+
+  const activeCheck =
+    QUICK_CHECKS.find((item) => item.id === selectedCheck) || QUICK_CHECKS[0];
+
+  const claimWhatsAppUrl = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
+    activeCheck.waText
+  )}`;
 
   return (
-    <div className="font-display relative min-h-screen w-full overflow-hidden border-0 bg-[#FFFFFF] text-[#111111] selection:bg-[#D9FF00] selection:text-[#111111]">
+    <div
+      style={{ backgroundColor: COLORS.white, color: COLORS.ink }}
+      className="relative min-h-screen w-full overflow-x-clip border-0 font-sans selection:bg-[#D9FF00] selection:text-[#111111]"
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
-        .font-display { font-family: 'Archivo', sans-serif; }
+        body, .font-sans { font-family: 'Archivo', sans-serif; }
         .font-body { font-family: 'Inter', sans-serif; }
       `}</style>
 
-      {/* HEADER */}
-      <header className="relative mx-auto max-w-7xl px-4 pb-12 pt-28 lg:px-12 lg:pt-36">
-        <div className="relative z-10">
-          <motion.div {...fadeUp(0)} className="hidden">
-            <Eyebrow>
-              {BRAND} · {SLOGAN}
-            </Eyebrow>
-          </motion.div>
+      {/* NAVBAR-STYLED FLOATING BAR */}
+      <nav
+        aria-label="Policy navigation"
+        className="fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-40 px-3 sm:px-6 md:top-4 lg:px-12"
+      >
+        <div
+          style={{
+            backgroundColor: "rgba(255, 255, 255, 0.94)",
+            color: COLORS.ink,
+          }}
+          className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border-0 px-3 py-1.5 backdrop-blur-md sm:px-4"
+        >
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/home"
+              style={{ backgroundColor: COLORS.surface, color: COLORS.ink }}
+              className={`${pillClass} h-10 px-4 text-xs`}
+            >
+              Home
+            </Link>
+            <Link
+              to="/Products"
+              style={{ backgroundColor: COLORS.surface, color: COLORS.ink }}
+              className={`${pillClass} h-10 px-4 text-xs`}
+            >
+              Menu
+            </Link>
+          </div>
 
+          <span className="hidden text-[11px] font-extrabold uppercase tracking-wider opacity-75 md:inline">
+            {BRAND} · {TAGLINE}
+          </span>
+
+          <a
+            href={`https://wa.me/${WHATSAPP}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+            className={`${pillClass} h-10 px-4 text-xs`}
+          >
+            <span>WhatsApp</span>
+            <ArrowUpRight size={14} strokeWidth={2.5} />
+          </a>
+        </div>
+      </nav>
+
+      {/* HEADER */}
+      <header className="relative mx-auto max-w-7xl px-4 pb-10 pt-24 lg:px-12 lg:pt-32">
+        <div className="relative z-10">
           <div className="relative">
             <motion.h1
-              {...fadeUp(0.05)}
-              className="font-black uppercase leading-[0.82] tracking-[-0.04em]"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.6 } }}
               style={{
-                color: PALETTE.red,
+                color: COLORS.red,
                 fontSize: "clamp(4rem, 16vw, 12rem)",
               }}
+              className="font-black uppercase leading-[0.82] tracking-[-0.04em]"
             >
               Return <br /> Policy
             </motion.h1>
 
             <motion.div
-              {...fadeUp(0.3)}
-              className="absolute bottom-[6%] right-[3%] z-20 hidden -rotate-3 rounded-2xl border-0 px-5 py-2.5 text-sm font-extrabold uppercase text-[#FFFFFF] sm:block lg:right-[22%]"
-              style={{ backgroundColor: PALETTE.ink }}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.6, delay: 0.2 } }}
+              style={{ backgroundColor: COLORS.ink, color: COLORS.white }}
+              className="pointer-events-none absolute bottom-[6%] right-[3%] z-20 hidden -rotate-3 rounded-2xl border-0 px-5 py-2.5 text-sm font-extrabold uppercase sm:block lg:right-[22%]"
             >
               24-hour claims window
-              <span
-                className="absolute -bottom-1 left-6 h-3 w-3 rotate-45"
-                style={{ backgroundColor: PALETTE.ink }}
-              />
             </motion.div>
 
             <motion.div
-              {...fadeUp(0.4)}
-              className="absolute right-[3%] top-[8%] z-20 hidden rounded-full border-0 px-5 py-2.5 text-sm font-extrabold uppercase sm:block lg:right-[8%]"
-              style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.6, delay: 0.3 } }}
+              style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+              className="pointer-events-none absolute right-[3%] top-[8%] z-20 hidden rounded-full border-0 px-5 py-2.5 text-sm font-extrabold uppercase sm:block lg:right-[8%]"
             >
               Refunds in 3–5 days
             </motion.div>
           </div>
 
-          <motion.div
-            {...fadeUp(0.2)}
-            className="mt-8 flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between"
-          >
+          <div className="mt-8 flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
             <p className="font-body max-w-xl text-sm font-semibold leading-relaxed text-[#2A2A2A] md:text-base">
-              We maintain strict quality and hygiene across our pork, burgers,
-              pizza, and chicken in Gulu City. Review our guidelines on returns,
-              cancellations, and delivery protection.
+              We keep food fresh and standards high across pork, burgers, pizza,
+              and chicken in {CITY}. Here is how returns, cancellations, and
+              order issues work.
             </p>
 
-            <motion.div
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              transition={SPRING}
+            <Link
+              to="/Products"
+              style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+              className={`${pillClass} min-h-12 px-6 py-3.5 text-xs`}
             >
-              <Link
-                to="/Products"
-                className={cx(
-                  "flex items-center gap-2 rounded-full border-0 px-6 py-3.5 text-xs font-extrabold uppercase tracking-wide",
-                  focusRing
-                )}
-                style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
-              >
-                <ShoppingBasket size={14} strokeWidth={2.5} />
-                <span>Browse Menu</span>
-                <ArrowRight size={14} strokeWidth={2.5} />
-              </Link>
-            </motion.div>
-          </motion.div>
+              <ShoppingBasket size={14} strokeWidth={2.5} />
+              <span>Browse Menu</span>
+              <ArrowRight size={14} strokeWidth={2.5} />
+            </Link>
+          </div>
         </div>
       </header>
 
       {/* MAIN */}
-      <main className="mx-auto max-w-7xl px-4 pb-8 pt-8 lg:px-12">
+      <main className="mx-auto max-w-7xl px-4 pb-8 pt-6 lg:px-12">
+        {/* INTERACTIVE ISSUE CHECKER */}
+        <section
+          aria-label="Quick order issue check"
+          style={{ backgroundColor: COLORS.surface, color: COLORS.ink }}
+          className="mb-12 rounded-[2.5rem] border-0 p-5 sm:p-8"
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider">
+              Quick Check · What happened with your order?
+            </span>
+            <span
+              style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+              className="rounded-full border-0 px-3 py-1 text-[10px] font-black uppercase tracking-widest tabular-nums"
+            >
+              {activeCheck.window}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {QUICK_CHECKS.map((item) => {
+              const selected = item.id === activeCheck.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedCheck(item.id)}
+                  style={
+                    selected
+                      ? { backgroundColor: COLORS.lime, color: COLORS.ink }
+                      : { backgroundColor: COLORS.white, color: COLORS.ink }
+                  }
+                  className={`${pillClass} cursor-pointer px-4 py-2.5 text-xs`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            style={{ backgroundColor: COLORS.white, color: COLORS.ink }}
+            className="mt-4 flex flex-col justify-between gap-4 rounded-[1.75rem] border-0 p-5 sm:flex-row sm:items-center"
+          >
+            <p className="font-body text-sm font-semibold text-[#2A2A2A]">
+              {activeCheck.outcome}
+            </p>
+            <a
+              href={claimWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+              className={`${pillClass} shrink-0 px-5 py-2.5 text-xs`}
+            >
+              <MessageCircle size={14} strokeWidth={2.4} />
+              <span>Report on WhatsApp</span>
+            </a>
+          </div>
+        </section>
+
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
           {/* LEFT: RETURNS AND REFUNDS */}
           <section className="lg:col-span-7">
-            <motion.div {...revealProps()} className="mb-8 flex items-center gap-4">
-              <IconBadge icon={CheckCircle2} size="lg" />
+            <div className="mb-8 flex items-center gap-4">
+              <RoundIcon icon={CheckCircle2} large />
               <div>
                 <p className="font-body text-[10px] font-bold uppercase tracking-widest text-[#4A4A4A]">
                   Section 01
@@ -252,43 +346,58 @@ export default function ReturnPolicy() {
                   Returns &amp; Refunds
                 </h2>
               </div>
-            </motion.div>
+            </div>
 
             <div className="space-y-4">
-              {RETURN_RULES.map((rule, i) => (
-                <motion.div
-                  key={rule.title}
-                  {...revealProps(i * 0.1)}
-                  className="flex items-start gap-5 rounded-[2.5rem] border-0 bg-[#F5F5F5] p-6 transition-colors duration-300 hover:bg-[#EFEFEF] md:p-8"
-                >
-                  <IconBadge icon={rule.icon} />
-                  <div>
-                    <h3 className="mb-2 text-lg font-black uppercase tracking-tight text-[#111111]">
-                      {rule.title}
-                    </h3>
-                    <p className="font-body text-sm font-medium leading-relaxed text-[#2A2A2A]">
-                      {rule.text}
-                      {rule.highlight && <Mark>{rule.highlight}</Mark>}
-                      {rule.after}
-                    </p>
+              {RULES.map((rule) => {
+                const Icon = rule.icon;
+                return (
+                  <div
+                    key={rule.title}
+                    style={{ backgroundColor: COLORS.surface }}
+                    className="flex items-start gap-5 rounded-[2.5rem] border-0 p-6 transition-colors duration-300 hover:bg-[#EFEFEF] md:p-8"
+                  >
+                    <RoundIcon icon={Icon} />
+                    <div>
+                      <h3 className="mb-2 text-lg font-black uppercase tracking-tight text-[#111111]">
+                        {rule.title}
+                      </h3>
+                      <p className="font-body text-sm font-medium leading-relaxed text-[#2A2A2A]">
+                        {rule.before}
+                        {rule.badge && (
+                          <strong
+                            style={{
+                              backgroundColor: COLORS.lime,
+                              color: COLORS.ink,
+                            }}
+                            className="rounded-md border-0 px-1.5 py-0.5 font-black tabular-nums"
+                          >
+                            {rule.badge}
+                          </strong>
+                        )}
+                        {rule.after}
+                      </p>
+                    </div>
                   </div>
-                </motion.div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
-          {/* RIGHT: CANCELLATION + ASSURANCE */}
-          <div className="space-y-4 lg:sticky lg:top-28 lg:col-span-5">
-            <motion.section
-              {...revealProps()}
-              className="relative overflow-hidden rounded-[2.5rem] border-0 p-8 text-[#FFFFFF] md:p-10"
-              style={{ backgroundColor: PALETTE.ink }}
+          {/* RIGHT: CANCELLATION + GUIDELINES */}
+          <div className="space-y-4 lg:sticky lg:top-24 lg:col-span-5">
+            <section
+              style={{ backgroundColor: COLORS.ink, color: COLORS.white }}
+              className="relative overflow-hidden rounded-[2.5rem] border-0 p-8 md:p-10"
             >
               <div className="relative z-10">
                 <div className="mb-6 flex items-center gap-4">
-                  <IconBadge icon={Clock} size="lg" />
+                  <RoundIcon icon={Clock} large />
                   <div>
-                    <p className="font-body text-[10px] font-bold uppercase tracking-widest text-[#D9FF00]">
+                    <p
+                      style={{ color: COLORS.lime }}
+                      className="font-body text-[10px] font-bold uppercase tracking-widest"
+                    >
                       Section 02
                     </p>
                     <h2 className="mt-1 text-2xl font-black uppercase leading-none tracking-[-0.04em] text-[#FFFFFF]">
@@ -297,102 +406,116 @@ export default function ReturnPolicy() {
                   </div>
                 </div>
                 <p className="font-body text-sm font-medium leading-relaxed text-[#FFFFFF]/90">
-                  Orders may be canceled before <Mark>8:00 AM</Mark> on your
-                  scheduled day of delivery. Once kitchen preparation begins,
-                  cancellations cannot be accommodated.
+                  You can cancel before{" "}
+                  <strong
+                    style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+                    className="rounded-md border-0 px-1.5 py-0.5 font-black tabular-nums"
+                  >
+                    8:00 AM
+                  </strong>{" "}
+                  on the day of delivery. Once the kitchen starts cooking your
+                  order, we cannot cancel it.
                 </p>
               </div>
-            </motion.section>
+            </section>
 
-            <motion.section
-              {...revealProps(0.1)}
-              className="space-y-7 rounded-[2.5rem] border-0 bg-[#F5F5F5] p-8 md:p-10"
+            <section
+              style={{ backgroundColor: COLORS.surface }}
+              className="space-y-7 rounded-[2.5rem] border-0 p-8 md:p-10"
             >
-              {ASSURANCES.map((a) => (
-                <div key={a.title} className="flex gap-4">
-                  <IconBadge icon={a.icon} />
-                  <div>
-                    <h3 className="mb-1.5 text-base font-black uppercase tracking-tight text-[#111111]">
-                      {a.title}
-                    </h3>
-                    <p className="font-body text-xs font-medium leading-relaxed text-[#2A2A2A]">
-                      {a.text}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </motion.section>
-          </div>
-        </div>
-
-        {/* HELP DESK */}
-        <motion.section
-          {...revealProps()}
-          className="relative mt-20 overflow-hidden rounded-[2.5rem] border-0 px-6 py-14 md:px-12 md:py-20"
-          style={{ backgroundColor: PALETTE.red }}>
-          <div className="relative z-10">
-            <div className="mx-auto mb-12 max-w-2xl text-center">
-              <Eyebrow>Help Desk</Eyebrow>
-              <h2
-                className="font-black uppercase leading-[0.85] tracking-[-0.04em]"
-                style={{
-                  color: PALETTE.wordRed,
-                  fontSize: "clamp(2.75rem, 9vw, 6rem)",
-                }}
-              >
-                Need Delivery <br /> Assistance?
-              </h2>
-              <p className="font-body mx-auto mt-6 max-w-lg text-sm font-semibold leading-relaxed text-[#FFFFFF] md:text-base">
-                Reach out to our Gulu City support team for direct inquiries
-                regarding orders, refunds, or food quality concerns.
-              </p>
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-3">
-              {SUPPORT.map(({ icon, label, value, href }) => {
-                const card = (
-                  <div className="flex h-full flex-col justify-between gap-6 rounded-[2rem] border-0 bg-[#FFFFFF] p-6 transition-colors duration-300 hover:bg-[#F5F5F5]">
-                    <IconBadge icon={icon} size="lg" />
+              {GUIDELINES.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div key={item.title} className="flex gap-4">
+                    <RoundIcon icon={Icon} />
                     <div>
-                      <h3 className="font-body mb-2 text-[10px] font-bold uppercase tracking-widest text-[#4A4A4A]">
-                        {label}
+                      <h3 className="mb-1.5 text-base font-black uppercase tracking-tight text-[#111111]">
+                        {item.title}
                       </h3>
-                      <p
-                        className="break-words text-base font-extrabold leading-tight"
-                        style={{ color: PALETTE.ink }}
-                      >
-                        {value}
+                      <p className="font-body text-xs font-medium leading-relaxed text-[#2A2A2A]">
+                        {item.text}
                       </p>
                     </div>
                   </div>
                 );
-                return href ? (
-                  <motion.a
-                    key={label}
-                    href={href}
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    transition={SPRING}
-                    className={cx("block rounded-[2rem] border-0", focusRing)}
+              })}
+            </section>
+          </div>
+        </div>
+
+        {/* HELP DESK */}
+        <section
+          style={{ backgroundColor: COLORS.red }}
+          className="relative mt-20 overflow-hidden rounded-[2.5rem] border-0 px-6 py-14 md:px-12 md:py-20"
+        >
+          <div className="relative z-10">
+            <div className="mx-auto mb-12 max-w-2xl text-center">
+              <SectionBadge>Help Desk</SectionBadge>
+              <h2
+                style={{
+                  color: COLORS.wordRed,
+                  fontSize: "clamp(2.75rem, 9vw, 6rem)",
+                }}
+                className="font-black uppercase leading-[0.85] tracking-[-0.04em]"
+              >
+                Need Delivery <br /> Assistance?
+              </h2>
+              <p className="font-body mx-auto mt-6 max-w-lg text-sm font-semibold leading-relaxed text-[#FFFFFF] md:text-base">
+                Contact our {CITY} team directly for questions about orders,
+                refunds, or food quality.
+              </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {CONTACTS.map((row) => {
+                const Icon = row.icon;
+                const cardBody = (
+                  <div
+                    style={{ backgroundColor: COLORS.white, color: COLORS.ink }}
+                    className="flex h-full flex-col justify-between gap-6 rounded-[2rem] border-0 p-6 transition-colors duration-300 hover:bg-[#F5F5F5]"
                   >
-                    {card}
-                  </motion.a>
+                    <RoundIcon icon={Icon} large />
+                    <div>
+                      <h3 className="font-body mb-2 text-[10px] font-bold uppercase tracking-widest text-[#4A4A4A]">
+                        {row.label}
+                      </h3>
+                      <p
+                        className={`break-words text-base font-extrabold leading-tight ${row.tabular ? "tabular-nums" : ""
+                          }`}
+                      >
+                        {row.value}
+                      </p>
+                    </div>
+                  </div>
+                );
+
+                return row.href ? (
+                  <a
+                    key={row.label}
+                    href={row.href}
+                    className="block rounded-[2rem] border-0 transition-transform duration-200 hover:scale-[1.02] focus-visible:outline-none"
+                  >
+                    {cardBody}
+                  </a>
                 ) : (
-                  <div key={label}>{card}</div>
+                  <div key={row.label}>{cardBody}</div>
                 );
               })}
             </div>
           </div>
-        </motion.section>
+        </section>
       </main>
 
       {/* FOOTER */}
-      <footer className="mt-16 border-0 bg-[#FFFFFF] px-4 py-8 lg:px-12">
+      <footer
+        style={{ backgroundColor: COLORS.white, color: COLORS.ink }}
+        className="mt-16 border-0 px-4 py-8 lg:px-12"
+      >
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-widest text-[#2A2A2A] sm:flex-row">
           <p>
-            © {year} {BRAND}. {SLOGAN}. All rights reserved.
+            © {year} {BRAND} · {TAGLINE} · All rights reserved.
           </p>
-          <p>Pork · Burgers · Pizza · Chicken · Gulu City</p>
+          <p>Pork · Burgers · Pizza · Chicken · {CITY}</p>
         </div>
       </footer>
     </div>

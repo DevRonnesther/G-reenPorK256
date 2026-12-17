@@ -1,5 +1,6 @@
-import React, { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import {
   Phone,
   Clock,
@@ -8,791 +9,820 @@ import {
   Leaf,
   ShieldCheck,
   ArrowRight,
+  ArrowUpRight,
   Flame,
   Zap,
   Star,
   Snowflake,
-  Bike as BikeIcon,
+  Bike,
+  UtensilsCrossed,
+  CheckCircle2,
+  Navigation,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+
 import Testimonials from "../components/Testimonials";
 import { Staff } from "./Staff";
 import Gallery from "../components/Gallery";
+import BikeImg from "../assets/DeliveryBike.png";
 
-import Bike from "../assets/DeliveryBike.png";
-import BgImage from "../assets/PorkBg.png";
-
-/* ───────────── CONFIG + DESIGN TOKENS ───────────── */
 const BRAND = "Greenpork";
-const SLOGAN = "Eat Fresh. Live Happy.";
+const TAGLINE = "Eat Fresh.Live Happy";
+const CITY = "Gulu City";
 const PHONE = "+256 776 464 823";
 const WHATSAPP = "256776464823";
 
-const PALETTE = {
+const COLORS = {
   red: "#E11D1D",
   lime: "#D9FF00",
-  orange: "#E65C00",
   ink: "#111111",
-  charcoal: "#2A2A2A",
-  muted: "#4A4A4A",
   surface: "#F5F5F5",
-  surfaceHover: "#EFEFEF",
   white: "#FFFFFF",
-  success: "#059669",
 };
 
-const STATS = [
-  { value: "5+", label: "Years Active", icon: null },
-  { value: "10K+", label: "Orders Served", icon: null },
-  { value: "4.9", label: "Avg Rating", icon: Star },
-  { value: "30m", label: "Fast Delivery", icon: Clock },
+const NAV_SECTIONS = [
+  { id: "philosophy", label: "Philosophy" },
+  { id: "team", label: "Team" },
+  { id: "reviews", label: "Reviews" },
+  { id: "gallery", label: "Gallery" },
+  { id: "dispatch", label: "Dispatch" },
+  { id: "contact", label: "Contact" },
 ];
 
-const PHILOSOPHY = [
+const HERO_STATS = [
+  { value: "5+", label: "Years Active" },
+  { value: "10K+", label: "Orders Served" },
+  { value: "4.9", label: "Avg Rating", showStar: true },
+  { value: "30m", label: "Fast Delivery" },
+];
+
+const SPECIALTIES = [
   {
-    num: "01",
-    title: "100% Traceable Cuts & Ingredients",
-    text: "Carefully selected farm pork, burger patties, pizza dough and toppings, and fresh chicken sourced daily for bold, consistent flavor.",
+    id: "pork",
+    tab: "Wood-Fired Pork",
+    badge: "House Favorite",
+    prep: "12–15 Min Grill",
+    heading: "Hardwood Smoked & Glazed Cuts",
+    description:
+      "Farm-raised pork ribs, skewers, and chops finished over wood embers with our house pepper glaze.",
+    bullets: ["Traceable farm cuts", "Charcoal sear finish", "Crisp cassava & kachumbari"],
   },
   {
-    num: "02",
-    title: "Signature Wood-Smoked Craft",
-    text: "Double-glazed finishes and hardwood smoke paired with crisp sides and fast kitchen prep so every order hits the table hot.",
+    id: "burgers",
+    tab: "Smash Burgers",
+    badge: "Hot Off Sear",
+    prep: "8–10 Min Sear",
+    heading: "Crispy-Edge Patties on Brioche",
+    description:
+      "Freshly ground patties seared hot for caramelized edges, melted cheese, and house sauce.",
+    bullets: ["Fresh ground patties", "Toasted buns", "Signature crave sauce"],
+  },
+  {
+    id: "pizza",
+    tab: "Stone-Baked Pizza",
+    badge: "Cheesy & Crisp",
+    prep: "14–18 Min Bake",
+    heading: "Hand-Stretched Dough & Loaded Toppings",
+    description:
+      "Daily dough baked crisp with rich tomato sauce, mozzarella, pork strips, chicken, and peppers.",
+    bullets: ["Cold-proofed dough", "Real mozzarella", "Vented hot boxes"],
+  },
+  {
+    id: "chicken",
+    tab: "Crispy Chicken",
+    badge: "Golden Crunch",
+    prep: "10–12 Min Fry",
+    heading: "Spiced Marinade & Crunchy Coating",
+    description:
+      "Seasoned chicken cooked juicy inside and crunchy outside for quick meals or sharing.",
+    bullets: ["Spiced overnight marinade", "Clean frying oil", "Mild or hot glaze"],
   },
 ];
 
-const PILLARS = [
+const CORE_VALUES = [
   {
-    num: "01",
     icon: Leaf,
     title: "Freshly Prepared",
-    text: "Daily kitchen prep with fresh ingredients across pork skewers, burgers, pizza, and chicken.",
+    body: "Prepared daily across pork skewers, burgers, pizza, and chicken.",
   },
   {
-    num: "02",
     icon: ShieldCheck,
     title: "Clean & Sealed",
-    text: "Hygienic preparation and secure packaging from our Gulu City kitchen straight to your handoff.",
+    body: `Packed neatly in ${CITY} and sent straight to your handoff.`,
   },
   {
-    num: "03",
     icon: Users,
-    title: "Gulu Community Roots",
-    text: "Supporting local producers and serving Gulu City with fast, dependable food and delivery.",
+    title: "Gulu Roots",
+    body: `Serving ${CITY} every day with reliable food and rider delivery.`,
   },
 ];
 
-const CONTACT_ITEMS = [
-  {
-    icon: MapPin,
-    title: "Location",
-    desc: "Gulu City, Uganda",
-    href: null,
-  },
-  {
-    icon: Phone,
-    title: "Direct Contact",
-    desc: PHONE,
-    href: `tel:+${WHATSAPP}`,
-  },
-  {
-    icon: Clock,
-    title: "Operating Hours",
-    desc: "Monday – Sunday · 10:00 AM – 10:00 PM",
-    href: null,
-  },
+const ZONES = [
+  { id: "center", name: "Gulu Main / Town Center", eta: "15–20 Min", fee: "2,000 UGX" },
+  { id: "pece", name: "Pece & Layibi", eta: "20–25 Min", fee: "3,000 UGX" },
+  { id: "senior", name: "Senior Quarters & Bardege", eta: "20–28 Min", fee: "3,000 UGX" },
+  { id: "laroo", name: "Laroo & Gulu University", eta: "25–30 Min", fee: "4,000 UGX" },
 ];
 
-const TRANSIT_STEPS = [
-  { num: "01", title: "Order Confirmed", time: "Instantly", icon: ShieldCheck },
-  {
-    num: "02",
-    title: "Freshly Packed & Sealed",
-    time: "Within 10 mins",
-    icon: Snowflake,
-  },
-  { num: "03", title: "Rider Dispatched", time: "Avg 15 mins", icon: BikeIcon },
+const DISPATCH_STEPS = [
+  { num: "01", title: "Order Confirmed", timing: "Instantly", icon: ShieldCheck },
+  { num: "02", title: "Packed & Sealed", timing: "Within 10 mins", icon: Snowflake },
+  { num: "03", title: "Rider On The Way", timing: "Avg 15 mins", icon: Bike },
 ];
 
-const EASE = [0.16, 1, 0.3, 1];
-const SPRING = { type: "spring", stiffness: 220, damping: 26 };
-const VIEWPORT = { once: true, margin: "-60px" };
+const CONTACT_DETAILS = [
+  { icon: MapPin, label: "Location", value: `${CITY}, Uganda` },
+  { icon: Phone, label: "Phone & WhatsApp", value: PHONE, href: `tel:+${WHATSAPP}` },
+  { icon: Clock, label: "Hours", value: "Mon – Sun · 10:00 AM – 10:00 PM" },
+];
 
-const BIG_WORD_SIZE = "clamp(4.5rem, 21vw, 17rem)";
-const HEADING_SIZE = "clamp(2.75rem, 9vw, 7rem)";
+const pillButton =
+  "inline-flex items-center justify-center gap-1.5 rounded-full border-0 font-extrabold uppercase tracking-wide transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none";
 
-const cx = (...classes) => classes.filter(Boolean).join(" ");
-const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]";
-const pillClass =
-  "flex items-center gap-2 rounded-full border-0 px-4 py-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-wide";
-const actionBtnClass =
-  "flex items-center gap-2 rounded-full border-0 px-6 py-3.5 text-xs font-extrabold uppercase tracking-wide cursor-pointer";
-
-function Reveal({ children, delay = 0, className = "" }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
-      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      viewport={VIEWPORT}
-      transition={{ duration: 0.65, ease: EASE, delay }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-function Eyebrow({ children, icon: Icon = Flame, variant = "dark" }) {
-  const tone =
-    variant === "limeOnDark"
-      ? "bg-[#111111] text-[#D9FF00]"
-      : "bg-[#111111] text-[#FFFFFF]";
-
-  return (
-    <span
-      className={cx(
-        "font-display mb-5 inline-flex items-center gap-2 rounded-full border-0 px-4 py-2 text-[11px] font-bold uppercase tracking-wide",
-        tone
-      )}
-    >
-      <Icon size={13} strokeWidth={2.5} />
-      <span>{children}</span>
-    </span>
-  );
-}
-
-function SectionHeading({
-  eyebrow,
-  color = PALETTE.ink,
-  eyebrowVariant,
-  children,
-}) {
-  return (
-    <Reveal>
-      <div className="mb-12 md:mb-16">
-        <Eyebrow variant={eyebrowVariant}>{eyebrow}</Eyebrow>
-        <h2
-          className="font-display font-black uppercase leading-[0.85] tracking-[-0.04em]"
-          style={{ color, fontSize: HEADING_SIZE }}
-        >
-          {children}
-        </h2>
-      </div>
-    </Reveal>
-  );
-}
-
-function SectionContainer({ children, className = "", sectionRef = null }) {
+function SectionTitle({ id, eyebrow, icon: Icon, lines, sectionRef, children }) {
   return (
     <section
+      id={id}
       ref={sectionRef}
-      className={cx(
-        "relative border-0 bg-[#FFFFFF] px-4 py-20 md:py-28 lg:px-12",
-        className
-      )}
+      style={{ backgroundColor: COLORS.white }}
+      className="scroll-mt-24 border-0 px-4 py-16 sm:px-6 md:py-24 lg:px-12"
     >
-      <div className="relative z-10 mx-auto max-w-7xl">{children}</div>
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-10 md:mb-14">
+          <span
+            style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+            className="mb-4 inline-flex items-center gap-2 rounded-full border-0 px-4 py-2 text-[11px] font-bold uppercase tracking-wide"
+          >
+            {Icon && <Icon size={13} strokeWidth={2.5} />}
+            {eyebrow}
+          </span>
+          <h2
+            style={{ fontSize: "clamp(2.75rem, 9vw, 7rem)", color: COLORS.ink }}
+            className="flex flex-col font-black uppercase leading-[0.85] tracking-[-0.04em]"
+          >
+            {lines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </h2>
+        </div>
+        {children}
+      </div>
     </section>
   );
 }
 
 export default function About() {
-  const year = new Date().getFullYear();
+  const currentYear = new Date().getFullYear();
+  const heroRef = useRef(null);
+  const dispatchRef = useRef(null);
+  const prefersReduced = useReducedMotion();
 
-  const introRef = useRef(null);
-  const deliveryRef = useRef(null);
+  const [selectedTab, setSelectedTab] = useState("pork");
+  const [selectedZone, setSelectedZone] = useState("center");
+  const [currentSection, setCurrentSection] = useState("philosophy");
 
-  const { scrollYProgress: introProgress } = useScroll({
-    target: introRef,
+  const activeSpecialty =
+    SPECIALTIES.find((item) => item.id === selectedTab) || SPECIALTIES[0];
+  const activeZone =
+    ZONES.find((item) => item.id === selectedZone) || ZONES[0];
+
+  const hourNow = new Date().getHours();
+  const isOpen = hourNow >= 10 && hourNow < 22;
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setCurrentSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -50% 0px" }
+    );
+
+    for (const sec of NAV_SECTIONS) {
+      const node = document.getElementById(sec.id);
+      if (node) observer.observe(node);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
     offset: ["start start", "end start"],
   });
-  const yIntroImg = useTransform(introProgress, [0, 1], ["0%", "12%"]);
-  const opacityIntro = useTransform(introProgress, [0, 0.8], [1, 0]);
+  const heroFade = useTransform(heroScroll, [0, 0.8], [1, 0]);
 
-  const { scrollYProgress: deliveryProgress } = useScroll({
-    target: deliveryRef,
+  const { scrollYProgress: dispatchScroll } = useScroll({
+    target: dispatchRef,
     offset: ["start end", "end start"],
   });
-  const xBike = useTransform(deliveryProgress, [0, 1], ["-15%", "15%"]);
+  const bikeOffset = useTransform(dispatchScroll, [0, 1], ["-10%", "10%"]);
 
-  const LeadIcon = PILLARS[0].icon;
-  const secondaryPillars = PILLARS.slice(1);
+  const whatsappZoneLink = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
+    `Hi ${BRAND}, I'd like to order for delivery to ${activeZone.name} (${CITY}).`
+  )}`;
 
   return (
-    <div className="font-display relative min-h-screen w-full overflow-hidden border-0 bg-[#FFFFFF] text-[#111111] selection:bg-[#D9FF00] selection:text-[#111111]">
+    <div
+      style={{ backgroundColor: COLORS.white, color: COLORS.ink }}
+      className="relative min-h-[100dvh] w-full overflow-x-clip border-0 font-sans selection:bg-[#D9FF00] selection:text-[#111111]"
+    >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600&display=swap');
-        .font-display { font-family: 'Archivo', sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+        body, .font-sans { font-family: 'Archivo', sans-serif; }
         .font-body { font-family: 'Inter', sans-serif; }
       `}</style>
 
-      {/* HERO SPOTLIGHT */}
-      <section
-        ref={introRef}
-        className="relative flex min-h-[100dvh] w-full flex-col overflow-hidden border-0 px-4 pb-8 pt-28 lg:px-12 lg:pt-32"
-        style={{ backgroundColor: PALETTE.red }}
+      {/* TOP CAPSULE BAR */}
+      <nav
+        aria-label="Page navigation"
+        className="fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-40 px-3 sm:px-6 md:top-4 lg:px-12"
       >
-        <div className="relative z-20 flex// hidden justify-center">
-          <Eyebrow variant="limeOnDark">
-            About {BRAND}.
-          </Eyebrow>
-        </div>
-
-        <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center">
-          <motion.div
-            style={{ opacity: opacityIntro }}
-            className="pointer-events-none absolute inset-0"
-          >
-            <motion.h1
-              initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                filter: "blur(0px)",
-                transition: { duration: 0.7, ease: EASE, delay: 0.05 },
-              }}
-              className="font-display absolute inset-0 flex flex-col items-center justify-center text-center font-black uppercase leading-[0.82] tracking-[-0.04em]"
-              style={{ color: "#FFC2B3", fontSize: BIG_WORD_SIZE }}
+        <div
+          style={{ backgroundColor: "rgba(255,255,255,0.94)", color: COLORS.ink }}
+          className="mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full border-0 px-3 py-1.5 backdrop-blur-md sm:px-4"
+        >
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/home"
+              style={{ backgroundColor: COLORS.surface, color: COLORS.ink }}
+              className={`${pillButton} h-10 px-4 text-xs`}
             >
-              <span>Bold</span>
-              <span>Craft</span>
-            </motion.h1>
-          </motion.div>
-
-          <motion.div
-            style={{ y: yIntroImg }}
-            className="relative z-10 flex w-full items-center justify-center"
-          >
-            <motion.div
-              initial={{
-                opacity: 0,
-                scale: 0.75,
-                rotate: -6,
-                filter: "blur(10px)",
-              }}
-              animate={{
-                opacity: 1,
-                scale: 1,
-                rotate: -3,
-                filter: "blur(0px)",
-                transition: { duration: 0.8, ease: EASE },
-              }}
-              className="relative aspect-[16/10] h-[34vh] max-w-[90vw] overflow-hidden rounded-[2rem] border-0 sm:h-[40vh] lg:h-[52vh]"
+              Home
+            </Link>
+            <Link
+              to="/Products"
+              style={{ backgroundColor: COLORS.surface, color: COLORS.ink }}
+              className={`${pillButton} h-10 px-4 text-xs`}
             >
-              <img
-                src={BgImage}
-                alt={`${BRAND} signature food`}
-                className="h-full w-full object-cover"
-              />
-            </motion.div>
-          </motion.div>
+              Menu
+            </Link>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              filter: "blur(0px)",
-              transition: { duration: 0.7, ease: EASE, delay: 0.3 },
-            }}
-            className="font-display absolute bottom-[10%] left-[3%] z-20 -rotate-3 rounded-2xl border-0 px-4 py-2 text-[11px] font-extrabold uppercase text-[#FFFFFF] lg:bottom-[14%] lg:left-[22%] lg:px-5 lg:py-2.5 lg:text-sm"
-            style={{ backgroundColor: PALETTE.ink }}
+          <span
+            style={{ backgroundColor: COLORS.surface, color: COLORS.ink }}
+            className="hidden items-center gap-2 rounded-full border-0 px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider md:inline-flex"
           >
-            Gulu City, Uganda
             <span
-              className="absolute -bottom-1 left-6 h-3 w-3 rotate-45"
-              style={{ backgroundColor: PALETTE.ink }}
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: isOpen ? COLORS.red : COLORS.ink }}
             />
-          </motion.div>
+            {isOpen ? "Grill Open Now" : "Opens 10:00 AM"} · {CITY}
+          </span>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              filter: "blur(0px)",
-              transition: { duration: 0.7, ease: EASE, delay: 0.4 },
-            }}
-            className="font-display absolute right-[3%] top-[22%] z-20 rounded-full border-0 px-4 py-2 text-[11px] font-extrabold uppercase lg:right-[20%] lg:px-5 lg:py-2.5 lg:text-sm"
-            style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
+          <a
+            href={`https://wa.me/${WHATSAPP}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+            className={`${pillButton} h-10 px-4 text-xs`}
           >
-            {SLOGAN}
-          </motion.div>
+            <span>Order</span>
+            <ArrowUpRight size={14} strokeWidth={2.5} />
+          </a>
+        </div>
+      </nav>
+
+      {/* HERO */}
+      <section
+        ref={heroRef}
+        style={{ backgroundColor: COLORS.white }}
+        className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden border-0 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-28 sm:px-6 lg:px-12 lg:pt-32"
+      >
+        <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center">
+          <motion.h1
+            style={{
+              color: COLORS.red,
+              fontSize: "clamp(3.35rem, 18vw, 16rem)",
+              ...(prefersReduced ? {} : { opacity: heroFade }),
+            }}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.6 } }}
+            className="flex flex-col items-center text-center font-black uppercase leading-[0.82] tracking-[-0.04em]"
+          >
+            <span>BOLD</span>
+            <span>CRAFT</span>
+          </motion.h1>
+
+          <span
+            style={{ backgroundColor: COLORS.ink, color: COLORS.white }}
+            className="pointer-events-none absolute bottom-[8%] left-[3%] z-20 -rotate-3 rounded-2xl border-0 px-4 py-2 text-[11px] font-extrabold uppercase tracking-wide lg:bottom-[12%] lg:left-[18%] lg:px-5 lg:py-2.5 lg:text-xs"
+          >
+            {CITY}, Uganda
+          </span>
+
+          <span
+            style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+            className="pointer-events-none absolute right-[3%] top-[16%] z-20 rotate-3 rounded-full border-0 px-4 py-2 text-[11px] font-extrabold uppercase tracking-wide lg:right-[18%] lg:rotate-0 lg:px-5 lg:py-2.5 lg:text-xs"
+          >
+            {TAGLINE}
+          </span>
         </div>
 
-        <div className="relative z-20 flex flex-col items-center gap-4">
-          <p className="font-body max-w-2xl text-center text-sm font-semibold leading-relaxed text-[#FFFFFF] md:text-base">
-            {BRAND} brings together wood-smoked pork, juicy burgers, loaded
-            pizza, and crispy chicken in Gulu City—built to help you{" "}
-            <strong className="font-black text-[#D9FF00]">{SLOGAN}</strong> in
-            every bite.
+        <div className="relative z-20 flex flex-col items-center gap-3.5">
+          <p className="font-body max-w-2xl text-center text-sm font-semibold leading-relaxed md:text-base">
+            {BRAND} makes pork, burgers, pizza, and chicken in {CITY} so you
+            can{" "}
+            <strong
+              style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+              className="rounded-full px-2.5 py-0.5 font-black"
+            >
+              {TAGLINE}
+            </strong>{" "}
+            every time you eat.
           </p>
 
-          <div className="font-display flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-            {STATS.map((stat, idx) => {
-              const StatIcon = stat.icon;
-              return (
-                <span
-                  key={stat.label}
-                  className={cx(
-                    pillClass,
-                    idx === 0
-                      ? "bg-[#111111] text-[#D9FF00]"
-                      : "bg-[#111111] text-[#FFFFFF]"
-                  )}
-                >
-                  {StatIcon && (
-                    <StatIcon
-                      size={13}
-                      strokeWidth={2.5}
-                      fill={StatIcon === Star ? "currentColor" : "none"}
-                    />
-                  )}
-                  <span>
-                    <b className="font-black">{stat.value}</b> {stat.label}
-                  </span>
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            {HERO_STATS.map((stat, idx) => (
+              <span
+                key={stat.label}
+                style={{
+                  backgroundColor: idx === 0 ? COLORS.surface : COLORS.lime,
+                  color: COLORS.ink,
+                }}
+                className={`${pillButton} px-4 py-2.5 text-[11px] font-bold sm:text-xs`}
+              >
+                {stat.showStar && (
+                  <Star size={13} strokeWidth={2.5} fill="currentColor" />
+                )}
+                <span>
+                  <b className="font-black tabular-nums">{stat.value}</b>{" "}
+                  {stat.label}
                 </span>
+              </span>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {NAV_SECTIONS.map((item) => {
+              const active = currentSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  style={
+                    active
+                      ? { backgroundColor: COLORS.ink, color: COLORS.lime }
+                      : { backgroundColor: COLORS.surface, color: COLORS.ink }
+                  }
+                  className={`${pillButton} px-3.5 py-1.5 text-[10px]`}
+                >
+                  {item.label}
+                </a>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* PHILOSOPHY */}
-      <SectionContainer>
-        <SectionHeading eyebrow="Our Philosophy" color={PALETTE.ink}>
-          Built on <br /> Purity &amp; Craft
-        </SectionHeading>
+      {/* PHILOSOPHY & SPECIALTIES */}
+      <SectionTitle
+        id="philosophy"
+        eyebrow="Our Philosophy"
+        icon={Flame}
+        lines={["Built on", "Purity & Craft"]}
+      >
+        <div
+          style={{ backgroundColor: COLORS.surface }}
+          className="rounded-[2.5rem] border-0 p-5 sm:p-8 md:p-10"
+        >
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="tablist">
+              {SPECIALTIES.map((item) => {
+                const isSelected = item.id === activeSpecialty.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setSelectedTab(item.id)}
+                    style={
+                      isSelected
+                        ? { backgroundColor: COLORS.lime, color: COLORS.ink }
+                        : { backgroundColor: COLORS.white, color: COLORS.ink }
+                    }
+                    className={`${pillButton} cursor-pointer px-4 py-2.5 text-xs`}
+                  >
+                    <UtensilsCrossed size={13} strokeWidth={2.4} />
+                    {item.tab}
+                  </button>
+                );
+              })}
+            </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {PHILOSOPHY.map((item, idx) => (
-            <Reveal
-              key={item.num}
-              delay={idx * 0.12}
-              className="group relative overflow-hidden rounded-[2.5rem] border-0 bg-[#F5F5F5] p-8 transition-colors duration-300 hover:bg-[#EFEFEF] md:p-12"
+            <span
+              style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+              className="rounded-full border-0 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest tabular-nums"
             >
-              <div className="pointer-events-none absolute -right-4 -top-4 opacity-[0.05] transition-transform duration-500 group-hover:rotate-12">
-                <Flame className="h-32 w-32 text-[#111111]" strokeWidth={1} />
-              </div>
-              <span
-                className="font-display block text-6xl font-black leading-none tracking-[-0.04em]"
-                style={{ color: PALETTE.red }}
-              >
-                {item.num}
-              </span>
-              <h3
-                className="font-display mb-3 mt-6 text-2xl font-black uppercase leading-tight tracking-tight"
-                style={{ color: PALETTE.ink }}
-              >
-                {item.title}
-              </h3>
-              <p className="font-body text-sm font-medium leading-relaxed text-[#2A2A2A]">
-                {item.text}
-              </p>
-            </Reveal>
-          ))}
-        </div>
-      </SectionContainer>
+              {activeSpecialty.prep}
+            </span>
+          </div>
 
-      {/* CORE STANDARDS */}
-      <SectionContainer className="hidden">
-        <SectionHeading eyebrow="Core Standards" color={PALETTE.ink}>
-          What Drives <br /> Us Forward
-        </SectionHeading>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Reveal
-            delay={0.05}
-            className="group flex flex-col justify-between rounded-[2.5rem] border-0 p-8 transition-colors duration-300 md:p-10 lg:col-span-6"
-            style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
+          <div
+            style={{ backgroundColor: COLORS.white }}
+            className="grid gap-6 rounded-[2rem] border-0 p-6 md:grid-cols-12 md:items-center md:p-8"
           >
-            <div>
-              <div className="mb-10 flex items-center justify-between">
-                <span className="font-display text-xs font-black uppercase tracking-widest text-[#111111]">
-                  Standard {PILLARS[0].num}
-                </span>
-                <div className="flex h-14 w-14 items-center justify-center rounded-full border-0 bg-[#111111] text-[#D9FF00]">
-                  <LeadIcon className="h-6 w-6" strokeWidth={2.2} />
-                </div>
-              </div>
-
-              <h3 className="font-display mb-4 text-3xl font-black uppercase leading-[0.95] tracking-tight text-[#111111] md:text-4xl">
-                {PILLARS[0].title}
+            <div className="space-y-3 md:col-span-7">
+              <span
+                style={{ backgroundColor: COLORS.red, color: COLORS.white }}
+                className="inline-block rounded-full border-0 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider"
+              >
+                {activeSpecialty.badge}
+              </span>
+              <h3 className="text-2xl font-black uppercase leading-tight sm:text-3xl">
+                {activeSpecialty.heading}
               </h3>
-              <p className="font-body max-w-md text-sm font-semibold leading-relaxed text-[#111111] md:text-base">
-                {PILLARS[0].text}
+              <p className="font-body text-sm font-medium leading-relaxed opacity-85 sm:text-base">
+                {activeSpecialty.description}
               </p>
             </div>
 
-            <div className="mt-10 flex items-center justify-between pt-4">
-              <span className="font-display rounded-full border-0 bg-[#111111] px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest text-[#D9FF00]">
-                {BRAND} · {SLOGAN}
-              </span>
-              <span className="font-display text-5xl font-black leading-none tracking-[-0.04em] text-[#111111]">
-                {PILLARS[0].num}
-              </span>
-            </div>
-          </Reveal>
-
-          <div className="flex flex-col gap-6 lg:col-span-6">
-            {secondaryPillars.map((item, idx) => {
-              const isRedAccent = idx === 0;
-              const StepIcon = item.icon;
-
-              return (
-                <Reveal
-                  key={item.title}
-                  delay={0.12 + idx * 0.1}
-                  className="group flex flex-1 flex-col justify-between rounded-[2.5rem] border-0 bg-[#F5F5F5] p-8 transition-colors duration-300 hover:bg-[#EFEFEF] md:p-9"
+            <div className="space-y-2.5 md:col-span-5">
+              {activeSpecialty.bullets.map((point) => (
+                <div
+                  key={point}
+                  style={{ backgroundColor: COLORS.surface }}
+                  className="flex items-center gap-3 rounded-2xl border-0 px-4 py-3"
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <div
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-0"
-                      style={{
-                        backgroundColor: isRedAccent ? PALETTE.red : PALETTE.ink,
-                        color: isRedAccent ? PALETTE.white : PALETTE.lime,
-                      }}
-                    >
-                      <StepIcon className="h-5 w-5" strokeWidth={2.2} />
-                    </div>
+                  <CheckCircle2
+                    size={16}
+                    strokeWidth={2.5}
+                    style={{ color: COLORS.red }}
+                    className="shrink-0"
+                  />
+                  <span className="text-xs font-extrabold uppercase tracking-wide">
+                    {point}
+                  </span>
+                </div>
+              ))}
 
-                    <span
-                      className="font-display text-4xl font-black leading-none tracking-[-0.04em]"
-                      style={{
-                        color: isRedAccent ? PALETTE.red : PALETTE.ink,
-                      }}
-                    >
-                      {item.num}
-                    </span>
-                  </div>
-
-                  <div className="mt-6">
-                    <div className="mb-1.5 flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{
-                          backgroundColor: isRedAccent ? PALETTE.red : PALETTE.ink,
-                        }}
-                      />
-                      <span className="font-display text-[11px] font-black uppercase tracking-widest text-[#4A4A4A]">
-                        Standard {item.num}
-                      </span>
-                    </div>
-                    <h3
-                      className="font-display mb-2 text-2xl font-black uppercase tracking-tight"
-                      style={{ color: PALETTE.ink }}
-                    >
-                      {item.title}
-                    </h3>
-                    <p className="font-body text-sm font-medium leading-relaxed text-[#2A2A2A]">
-                      {item.text}
-                    </p>
-                  </div>
-                </Reveal>
-              );
-            })}
+              <Link
+                to="/Products"
+                style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+                className={`${pillButton} min-h-12 w-full px-6 py-3 text-xs`}
+              >
+                <span>See {activeSpecialty.tab}</span>
+                <ArrowRight size={14} strokeWidth={2.5} />
+              </Link>
+            </div>
           </div>
         </div>
-      </SectionContainer>
+
+        <div className="mt-4 grid gap-4 md:mt-6 md:grid-cols-3 md:gap-6">
+          {CORE_VALUES.map((val) => {
+            const Icon = val.icon;
+            return (
+              <div
+                key={val.title}
+                style={{ backgroundColor: COLORS.surface }}
+                className="rounded-[2rem] border-0 p-6"
+              >
+                <div
+                  style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border-0"
+                >
+                  <Icon size={18} strokeWidth={2.2} />
+                </div>
+                <h3 className="mb-2 mt-5 text-lg font-black uppercase">
+                  {val.title}
+                </h3>
+                <p className="font-body text-sm font-medium leading-relaxed opacity-85">
+                  {val.body}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </SectionTitle>
 
       {/* TEAM */}
-      <SectionContainer>
-        <SectionHeading eyebrow="Leadership" color={PALETTE.ink}>
-          Meet Our <br /> Team
-        </SectionHeading>
-        <Reveal
-          delay={0.1}
-          className="rounded-[2.5rem] border-0 bg-[#F5F5F5] p-6 md:p-10"
+      <SectionTitle
+        id="team"
+        eyebrow="Leadership"
+        icon={Users}
+        lines={["Meet Our", "Team"]}
+      >
+        <div
+          style={{ backgroundColor: COLORS.surface }}
+          className="rounded-[2.5rem] border-0 p-5 md:p-10"
         >
           <Staff />
-        </Reveal>
-      </SectionContainer>
+        </div>
+      </SectionTitle>
 
-      {/* TESTIMONIALS */}
-      <SectionContainer>
-        <SectionHeading eyebrow="Endorsements" color={PALETTE.red}>
-          Client <br /> Reviews
-        </SectionHeading>
-        <Reveal
-          delay={0.1}
-          className="rounded-[2.5rem] border-0 bg-[#F5F5F5] p-6 text-[#111111] md:p-10"
+      {/* REVIEWS */}
+      <SectionTitle
+        id="reviews"
+        eyebrow="Endorsements"
+        icon={Star}
+        lines={["Client", "Reviews"]}
+      >
+        <div
+          style={{ backgroundColor: COLORS.surface }}
+          className="rounded-[2.5rem] border-0 p-5 md:p-10"
         >
           <Testimonials />
-        </Reveal>
-      </SectionContainer>
+        </div>
+      </SectionTitle>
 
       {/* GALLERY */}
-      <SectionContainer>
-        <SectionHeading eyebrow="Gallery" color={PALETTE.ink}>
-          Inside The <br /> Kitchen
-        </SectionHeading>
-        <Reveal
-          delay={0.1}
-          className="rounded-[2.5rem] border-0 bg-[#F5F5F5] p-4 md:p-6"
+      <SectionTitle
+        id="gallery"
+        eyebrow="Gallery"
+        icon={Flame}
+        lines={["Inside The", "Kitchen"]}
+      >
+        <div
+          style={{ backgroundColor: COLORS.surface }}
+          className="rounded-[2.5rem] border-0 p-3 sm:p-4 md:p-6"
         >
           <Gallery />
-        </Reveal>
-      </SectionContainer>
+        </div>
+      </SectionTitle>
 
-      {/* LOGISTICS */}
-      <SectionContainer sectionRef={deliveryRef} className="overflow-hidden">
-        <SectionHeading eyebrow="Logistics" color={PALETTE.ink}>
-          Swift &amp; Fresh <br /> Dispatch
-        </SectionHeading>
+      {/* DISPATCH */}
+      <SectionTitle
+        id="dispatch"
+        sectionRef={dispatchRef}
+        eyebrow="Logistics"
+        icon={Bike}
+        lines={["Swift & Fresh", "Dispatch"]}
+      >
+        <div
+          style={{ backgroundColor: COLORS.surface }}
+          className="grid overflow-hidden rounded-[2.5rem] border-0 lg:grid-cols-12"
+        >
+          <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 md:p-12 lg:col-span-7 lg:p-14">
+            <div className="space-y-3">
+              <span
+                style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+                className="inline-flex items-center gap-2 rounded-full border-0 px-4 py-2 text-[11px] font-bold uppercase tracking-wide"
+              >
+                <Zap size={13} strokeWidth={2.5} />
+                Fast {CITY} Delivery
+              </span>
+              <h3 className="flex flex-col text-4xl font-black uppercase leading-[0.88] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
+                <span>Hot &amp; Fresh</span>
+                <span>To Your Doorstep</span>
+              </h3>
+              <p className="font-body max-w-xl text-sm font-medium leading-relaxed opacity-85 sm:text-base">
+                Pick your area in {CITY} to check rider ETA and delivery fee.
+              </p>
+            </div>
 
-        <Reveal delay={0.1}>
-          <div className="grid overflow-hidden rounded-[2.5rem] border-0 bg-[#F5F5F5] md:grid-cols-2">
-            <div className="flex flex-col justify-center gap-8 p-8 md:p-14 lg:p-16">
-              <div className="flex">
-                <Eyebrow icon={Zap}>Fast Gulu City Delivery</Eyebrow>
+            <div
+              style={{ backgroundColor: COLORS.white }}
+              className="rounded-[1.75rem] border-0 p-4 sm:p-5"
+            >
+              <div className="mb-3 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider">
+                <Navigation
+                  size={14}
+                  strokeWidth={2.5}
+                  style={{ color: COLORS.red }}
+                />
+                <span>{CITY} Zones</span>
               </div>
 
-              <h3 className="font-display text-4xl font-black uppercase leading-[0.9] tracking-[-0.04em] text-[#111111] sm:text-5xl lg:text-6xl">
-                Hot &amp; Fresh <br />
-                <span style={{ color: PALETTE.red }}>To Your Doorstep</span>
-              </h3>
+              <div className="flex flex-wrap gap-2">
+                {ZONES.map((z) => (
+                  <button
+                    key={z.id}
+                    type="button"
+                    onClick={() => setSelectedZone(z.id)}
+                    style={
+                      z.id === activeZone.id
+                        ? { backgroundColor: COLORS.lime, color: COLORS.ink }
+                        : { backgroundColor: COLORS.surface, color: COLORS.ink }
+                    }
+                    className={`${pillButton} cursor-pointer px-3.5 py-2 text-[10px]`}
+                  >
+                    {z.name}
+                  </button>
+                ))}
+              </div>
 
-              <p className="font-body max-w-md text-sm font-medium leading-relaxed text-[#2A2A2A] sm:text-base">
-                Every order of pork, burgers, pizza, and chicken is packed
-                cleanly and dispatched quickly so your food arrives hot and
-                ready to enjoy.
-              </p>
+              <div
+                style={{ backgroundColor: COLORS.ink, color: COLORS.white }}
+                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-0 px-4 py-3.5"
+              >
+                <span className="text-sm font-black uppercase">
+                  {activeZone.name}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+                    className="rounded-full border-0 px-3 py-1 text-[11px] font-black uppercase tabular-nums"
+                  >
+                    {activeZone.eta}
+                  </span>
+                  <span
+                    style={{ backgroundColor: "rgba(255,255,255,0.14)" }}
+                    className="rounded-full border-0 px-3 py-1 text-[11px] font-black uppercase tabular-nums"
+                  >
+                    {activeZone.fee}
+                  </span>
+                </div>
+              </div>
+            </div>
 
-              <div className="mt-2 space-y-5">
-                {TRANSIT_STEPS.map((step, idx) => {
-                  const StepIcon = step.icon;
-                  return (
-                    <motion.div
-                      key={step.num}
-                      initial={{ opacity: 0, x: -20 }}
-                      whileInView={{ opacity: 1, x: 0 }}
-                      viewport={VIEWPORT}
-                      transition={{ delay: 0.15 + idx * 0.1, ease: EASE }}
-                      className="flex items-center gap-5"
-                    >
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-0 bg-[#111111] text-[#D9FF00]">
-                        <StepIcon size={18} strokeWidth={2.5} />
+            <ol className="space-y-2.5">
+              {DISPATCH_STEPS.map((step, index) => {
+                const Icon = step.icon;
+                const isFinal = index === DISPATCH_STEPS.length - 1;
+                return (
+                  <li
+                    key={step.title}
+                    style={{ backgroundColor: COLORS.white }}
+                    className="flex items-center justify-between gap-3 rounded-[1.5rem] border-0 p-4"
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <div
+                        style={{
+                          backgroundColor: isFinal ? COLORS.lime : COLORS.ink,
+                          color: isFinal ? COLORS.ink : COLORS.lime,
+                        }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-0"
+                      >
+                        <Icon size={16} strokeWidth={2.5} />
                       </div>
-                      <div className="flex flex-1 items-center justify-between gap-2">
-                        <span className="font-display text-sm font-extrabold uppercase tracking-wide text-[#111111]">
+                      <div>
+                        <span className="block text-[10px] font-black uppercase tracking-widest opacity-60 tabular-nums">
+                          {step.num}
+                        </span>
+                        <span className="text-sm font-extrabold uppercase tracking-wide">
                           {step.title}
                         </span>
-                        <span className="font-display shrink-0 rounded-full bg-[#FFFFFF] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#111111]">
-                          {step.time}
-                        </span>
                       </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
+                    </div>
+                    <span
+                      style={{ backgroundColor: COLORS.surface }}
+                      className="shrink-0 rounded-full border-0 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest tabular-nums"
+                    >
+                      {step.timing}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
 
-              <div className="flex flex-wrap items-center gap-3 pt-4">
-                <motion.a
-                  href={`https://wa.me/${WHATSAPP}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={SPRING}
-                  className={cx(actionBtnClass, focusRing)}
-                  style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
-                >
-                  <span>Order via WhatsApp</span>
-                  <ArrowRight size={14} strokeWidth={2.5} />
-                </motion.a>
-
-                <motion.a
-                  href={`tel:+${WHATSAPP}`}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={SPRING}
-                  className={cx(
-                    actionBtnClass,
-                    "bg-[#111111] text-[#FFFFFF]",
-                    focusRing
-                  )}
-                >
-                  <Phone size={14} strokeWidth={2.5} />
-                  <span>Call Us</span>
-                </motion.a>
-              </div>
-            </div>
-
-            <div className="relative flex min-h-[450px] items-center justify-center overflow-hidden border-0 p-8">
-              <div
-                className="pointer-events-none absolute h-96 w-96 rounded-full"
-                style={{ backgroundColor: PALETTE.red }}
-              />
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT}
-                transition={{ delay: 0.25, ease: EASE }}
-                className="absolute right-6 top-12 z-20 hidden rounded-2xl border-0 p-4 md:block"
-                style={{ backgroundColor: PALETTE.ink }}
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={whatsappZoneLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+                className={`${pillButton} min-h-12 px-6 py-3 text-xs`}
               >
-                <div className="flex items-center gap-2 text-[#D9FF00]">
-                  <Snowflake size={14} strokeWidth={2.5} />
-                  <span className="font-display text-[9px] font-black uppercase tracking-widest">
-                    Fresh Prep
-                  </span>
-                </div>
-                <span className="font-display mt-1 block text-2xl font-black text-[#FFFFFF]">
-                  Made to Order
-                </span>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: -20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={VIEWPORT}
-                transition={{ delay: 0.35, ease: EASE }}
-                className="absolute bottom-12 left-6 z-20 rounded-2xl border-0 bg-[#FFFFFF] p-4"
+                <span>Order to {activeZone.name.split(" ")[0]}</span>
+                <ArrowRight size={14} strokeWidth={2.5} />
+              </a>
+              <a
+                href={`tel:+${WHATSAPP}`}
+                style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+                className={`${pillButton} min-h-12 px-6 py-3 text-xs`}
               >
-                <div className="flex items-center gap-2 text-[#111111]">
-                  <Clock size={14} strokeWidth={2.5} />
-                  <span className="font-display text-[9px] font-black uppercase tracking-widest text-[#4A4A4A]">
-                    Estimated ETA
-                  </span>
-                </div>
-                <span className="font-display mt-1 block text-2xl font-black text-[#111111]">
-                  30 Minutes
-                </span>
-              </motion.div>
-
-              <motion.img
-                style={{ x: xBike }}
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={VIEWPORT}
-                transition={{ duration: 0.75, ease: EASE }}
-                src={Bike}
-                alt={`${BRAND} delivery rider`}
-                className="pointer-events-none relative z-10 w-full max-w-lg border-0 object-contain"
-              />
+                <Phone size={14} strokeWidth={2.5} />
+                <span>Call Us</span>
+              </a>
             </div>
           </div>
-        </Reveal>
-      </SectionContainer>
+
+          <div
+            style={{ backgroundColor: COLORS.ink }}
+            className="relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[2rem] border-0 p-6 sm:p-8 md:min-h-[480px] lg:col-span-5 lg:m-3 lg:p-8"
+          >
+            <div
+              style={{ backgroundColor: COLORS.red }}
+              className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full sm:h-96 sm:w-96"
+            />
+            <div className="relative z-20 flex items-center justify-between">
+              <span
+                style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+                className="rounded-full border-0 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-widest tabular-nums"
+              >
+                {activeZone.eta} ETA
+              </span>
+              <span
+                style={{ color: COLORS.white }}
+                className="text-[10px] font-black uppercase tracking-widest tabular-nums"
+              >
+                01 → 02 → 03
+              </span>
+            </div>
+            <motion.img
+              style={prefersReduced ? {} : { x: bikeOffset }}
+              src={BikeImg}
+              alt={`${BRAND} delivery rider`}
+              loading="lazy"
+              className="pointer-events-none relative z-10 my-auto w-full max-w-sm self-center object-contain sm:max-w-md"
+            />
+            <p
+              style={{ color: COLORS.white }}
+              className="relative z-20 text-xs font-extrabold uppercase tracking-wider"
+            >
+              {BRAND} Rider Fleet · {CITY}
+            </p>
+          </div>
+        </div>
+      </SectionTitle>
 
       {/* CONTACT */}
-      <SectionContainer>
-        <SectionHeading eyebrow="Location" color={PALETTE.red}>
-          Direct <br /> Contact
-        </SectionHeading>
-
-        <div className="grid items-stretch gap-6 lg:grid-cols-2">
-          <div className="flex flex-col justify-between gap-4">
-            {CONTACT_ITEMS.map((item, idx) => {
-              const ItemIcon = item.icon;
-              const cardBody = (
-                <div className="group flex items-center gap-5 rounded-[2rem] border-0 bg-[#F5F5F5] p-5 transition-colors duration-300 hover:bg-[#EFEFEF] md:p-6">
+      <SectionTitle
+        id="contact"
+        eyebrow="Location"
+        icon={MapPin}
+        lines={["Direct", "Contact"]}
+      >
+        <div className="grid items-stretch gap-4 md:gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-4">
+            {CONTACT_DETAILS.map((row) => {
+              const Icon = row.icon;
+              const Wrapper = row.href ? "a" : "div";
+              return (
+                <Wrapper
+                  key={row.label}
+                  {...(row.href ? { href: row.href } : {})}
+                  style={{ backgroundColor: COLORS.surface, color: COLORS.ink }}
+                  className="group flex items-center gap-4 rounded-[2rem] border-0 p-5 transition-transform duration-200 hover:scale-[1.01] focus-visible:outline-none md:p-6"
+                >
                   <div
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-0 text-[#D9FF00]"
-                    style={{ backgroundColor: PALETTE.ink }}
+                    style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-0"
                   >
-                    <ItemIcon className="h-5 w-5" strokeWidth={2.2} />
+                    <Icon size={18} strokeWidth={2.2} />
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-body mb-1 text-[10px] font-bold uppercase tracking-widest text-[#4A4A4A]">
-                      {item.title}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-body mb-1 text-[10px] font-bold uppercase tracking-widest opacity-70">
+                      {row.label}
                     </p>
-                    <p
-                      className="font-display text-sm font-extrabold leading-tight md:text-base"
-                      style={{ color: PALETTE.ink }}
-                    >
-                      {item.desc}
+                    <p className="text-sm font-extrabold leading-tight tabular-nums md:text-base">
+                      {row.value}
                     </p>
                   </div>
-                  {item.href && (
+                  {row.href && (
                     <ArrowRight
                       size={16}
                       strokeWidth={2.5}
-                      className="ml-auto text-[#111111] transition-transform group-hover:translate-x-1"
+                      className="shrink-0 transition-transform group-hover:translate-x-1"
                     />
                   )}
-                </div>
-              );
-
-              return (
-                <Reveal key={item.title} delay={idx * 0.1}>
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      className={cx("block rounded-[2rem] border-0", focusRing)}
-                    >
-                      {cardBody}
-                    </a>
-                  ) : (
-                    cardBody
-                  )}
-                </Reveal>
+                </Wrapper>
               );
             })}
 
-            <Reveal delay={0.25}>
-              <motion.a
-                href={`https://wa.me/${WHATSAPP}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                transition={SPRING}
-                className={cx(
-                  "flex items-center justify-between rounded-[2rem] border-0 p-6",
-                  focusRing
-                )}
-                style={{ backgroundColor: PALETTE.lime, color: PALETTE.ink }}
+            <a
+              href={`https://wa.me/${WHATSAPP}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ backgroundColor: COLORS.lime, color: COLORS.ink }}
+              className="flex items-center justify-between gap-4 rounded-[2rem] border-0 p-5 transition-transform duration-200 hover:scale-[1.02] focus-visible:outline-none md:p-6"
+            >
+              <div>
+                <p className="font-body mb-1 text-[10px] font-extrabold uppercase tracking-widest">
+                  Fastest way to order
+                </p>
+                <p className="text-lg font-black uppercase tracking-tight md:text-xl">
+                  Chat on WhatsApp
+                </p>
+              </div>
+              <span
+                style={{ backgroundColor: COLORS.ink, color: COLORS.lime }}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0"
               >
-                <div>
-                  <p className="font-body mb-1 text-[10px] font-extrabold uppercase tracking-widest text-[#111111]">
-                    Instant Support
-                  </p>
-                  <p className="font-display text-lg font-black uppercase tracking-tight md:text-xl">
-                    Start WhatsApp Chat
-                  </p>
-                </div>
-                <span
-                  className="flex h-10 w-10 items-center justify-center rounded-full border-0"
-                  style={{ backgroundColor: PALETTE.ink }}
-                >
-                  <ArrowRight
-                    size={18}
-                    strokeWidth={2.5}
-                    className="text-[#D9FF00]"
-                  />
-                </span>
-              </motion.a>
-            </Reveal>
+                <ArrowRight size={18} strokeWidth={2.5} />
+              </span>
+            </a>
           </div>
 
-          <Reveal delay={0.18}>
-            <div className="aspect-[4/3] overflow-hidden rounded-[2.5rem] border-0 bg-[#F5F5F5] p-2 lg:aspect-auto lg:h-full lg:min-h-[500px]">
-              <iframe
-                src="https://www.google.com/maps?q=Gulu,Uganda&output=embed"
-                className="h-full w-full rounded-[2rem] border-0"
-                loading="lazy"
-                title={`${BRAND} Gulu City location`}
-              />
-            </div>
-          </Reveal>
+          <div
+            style={{ backgroundColor: COLORS.surface }}
+            className="aspect-[4/3] overflow-hidden rounded-[2.5rem] border-0 p-2 lg:aspect-auto lg:h-full lg:min-h-[500px]"
+          >
+            <iframe
+              src="https://www.google.com/maps?q=Gulu,Uganda&output=embed"
+              className="h-full w-full rounded-[2rem] border-0"
+              loading="lazy"
+              title={`${BRAND} ${CITY} location`}
+            />
+          </div>
         </div>
-      </SectionContainer>
+      </SectionTitle>
 
       {/* FOOTER */}
-      <footer className="border-0 bg-[#FFFFFF] px-4 py-8 lg:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-widest text-[#2A2A2A] sm:flex-row">
+      <footer
+        style={{ backgroundColor: COLORS.white, color: COLORS.ink }}
+        className="border-0 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 sm:px-6 lg:px-12"
+      >
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-widest opacity-85 sm:flex-row">
           <p>
-            © {year} {BRAND}. {SLOGAN}. All rights reserved.
+            © {currentYear} {BRAND} · {TAGLINE} · All rights reserved.
           </p>
           <Link
             to="/returnPolicy"
-            className={cx(
-              "rounded-full border-0 transition-colors hover:text-[#E11D1D]",
-              focusRing
-            )}
+            className="rounded-full border-0 px-3 py-2.5 transition-colors hover:text-[#E11D1D] focus-visible:outline-none"
           >
             Return Policy
           </Link>
